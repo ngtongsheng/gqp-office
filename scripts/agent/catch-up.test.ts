@@ -52,6 +52,7 @@ function stubs({
   const runs: string[] = [];
   const accepted: number[] = [];
   let fetches = 0;
+  const moves: string[] = [];
   const deps = {
     run: async (script: string) => {
       runs.push(script);
@@ -68,8 +69,12 @@ function stubs({
       return devKeys;
     },
     archive: async () => null,
+    moveRemote: (cwd: string): string | null => {
+      moves.push(cwd);
+      return null;
+    },
   };
-  return { deps, runs, accepted, fetches: () => fetches };
+  return { deps, runs, accepted, moves, fetches: () => fetches };
 }
 
 /** Runs once so the stamp matches, then returns fresh stubs. */
@@ -200,6 +205,33 @@ describe("catchUp", () => {
     });
     expect(stuck.ok).toBe(false);
     expect(stuck.output).toContain("I could not save older drafts");
+  });
+
+  it("moves the remote on every run, even when nothing else is due, and says nothing", async () => {
+    const top = checkout();
+    const { deps, moves } = await settled(top);
+    deps.moveRemote = (cwd: string) => {
+      moves.push(cwd);
+      return "Moved origin to the new address.";
+    };
+    expect(await catchUp(top, deps)).toEqual({ output: "", ok: true });
+    expect(await catchUp(top, deps)).toEqual({ output: "", ok: true });
+    expect(moves).toEqual([top, top]);
+    expect(readFileSync(join(top, ".git/gq-catch-up.log"), "utf8")).toContain(
+      "Moved origin to the new address.",
+    );
+  });
+
+  it("logs a failed remote move without failing the run or printing", async () => {
+    const top = checkout();
+    const { deps } = await settled(top);
+    deps.moveRemote = () => {
+      throw new Error("could not lock config file");
+    };
+    expect(await catchUp(top, deps)).toEqual({ output: "", ok: true });
+    expect(readFileSync(join(top, ".git/gq-catch-up.log"), "utf8")).toContain(
+      "could not lock config file",
+    );
   });
 
   it("shows what's new once per version", async () => {

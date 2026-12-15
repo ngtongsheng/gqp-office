@@ -19,6 +19,7 @@ import {
   mergeEnvLocal,
   parseEnvText,
 } from "./dev-keys.mjs";
+import { moveRemote } from "./move-remote.mjs";
 import { OWNER } from "./session-sync.mjs";
 
 const STAMP_FILE = "gq-catch-up.json";
@@ -40,6 +41,7 @@ const AUTH_ERROR =
  *   acceptInvitation: (id: number) => Promise<void>,
  *   fetchKeys: () => Record<string, string>,
  *   archive: (cwd: string) => Promise<StepResult | null>,
+ *   moveRemote: (cwd: string) => string | null,
  * }} CatchUpDeps
  * @typedef {{ installed?: Record<string, string>, migrations?: string, seed?: string, whatsNew?: string }} Stamp
  */
@@ -200,6 +202,14 @@ export async function catchUp(cwd, deps) {
     );
     return result;
   };
+
+  // Every run, not stamped: she never sees it, and a failure only goes to the log (GitHub redirects the old address).
+  try {
+    const moved = deps.moveRemote(top);
+    if (moved) log.push(moved);
+  } catch (error) {
+    log.push(`Moving origin to the renamed repo failed: ${errorText(error)}`);
+  }
 
   // Keys: a worktree borrows the main folder's file first; the private repo is asked only when that is not enough.
   if (!existsSync(envPath)) {
@@ -398,6 +408,7 @@ const realDeps = {
   },
   fetchKeys: fetchDevKeys,
   archive: archivePreParity,
+  moveRemote,
 };
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
