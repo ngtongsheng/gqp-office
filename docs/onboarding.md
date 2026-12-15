@@ -8,18 +8,18 @@ Editors get write access (D4): they can push branches and open pull requests, no
    her after she tells you the username (setup step 6 waits for this).
 2. Send the invite:
    ```
-   gh api -X PUT repos/ngtongsheng/gq-projects-crm/collaborators/<login> -f permission=push
+   gh api -X PUT repos/ngtongsheng/gqp-office/collaborators/<login> -f permission=push
    ```
 3. Confirm it is pending (`expired` must be `false`):
    ```
-   gh api repos/ngtongsheng/gq-projects-crm/invitations --jq '.[] | {id, login: .invitee.login, expired, created_at}'
+   gh api repos/ngtongsheng/gqp-office/invitations --jq '.[] | {id, login: .invitee.login, expired, created_at}'
    ```
    An empty list after a PUT means she was already a collaborator, or the call failed. Check with
-   `gh api repos/ngtongsheng/gq-projects-crm/collaborators --jq '.[].login'`.
+   `gh api repos/ngtongsheng/gqp-office/collaborators --jq '.[].login'`.
 4. Invites expire after 7 days. Expired or lost: cancel and resend.
    ```
-   gh api -X DELETE repos/ngtongsheng/gq-projects-crm/invitations/<id>
-   gh api -X PUT repos/ngtongsheng/gq-projects-crm/collaborators/<login> -f permission=push
+   gh api -X DELETE repos/ngtongsheng/gqp-office/invitations/<id>
+   gh api -X PUT repos/ngtongsheng/gqp-office/collaborators/<login> -f permission=push
    ```
    Claude accepts the invite for her during setup, so she never has to click the email.
 
@@ -79,9 +79,9 @@ stops. Quit Claude fully and reopen it after setup, then start a new session.
 ## 4. Off-boarding
 Remove access and cancel any invite that was never accepted:
 ```
-gh api -X DELETE repos/ngtongsheng/gq-projects-crm/collaborators/<login>
-gh api repos/ngtongsheng/gq-projects-crm/invitations --jq '.[] | select(.invitee.login == "<login>") | .id'
-gh api -X DELETE repos/ngtongsheng/gq-projects-crm/invitations/<id>
+gh api -X DELETE repos/ngtongsheng/gqp-office/collaborators/<login>
+gh api repos/ngtongsheng/gqp-office/invitations --jq '.[] | select(.invitee.login == "<login>") | .id'
+gh api -X DELETE repos/ngtongsheng/gqp-office/invitations/<id>
 ```
 The first command removes an accepted collaborator; the second and third cancel a pending invite (skip them when the
 second prints nothing). Her open pull requests stay; close or take them over yourself.

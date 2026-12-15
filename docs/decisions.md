@@ -866,3 +866,9 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
 - Event sheet names are cut to 31 characters and stripped of characters Excel refuses, with a number added when two
   would clash; the full name is in the sheet's details block. The Vendors sheet is written but never imported (demo).
 - Alerts (`low_balance_alert`) are not exported or imported; they belong to the vendor's account, not the file.
+
+## Repo rename (friday loop 16), decided 2026-12-15
+- GitHub repo renamed `ngtongsheng/gq-projects-crm` to `ngtongsheng/gqp-office` (2026-12, friday loop 16); `package.json`
+  name follows. `pnpm catch-up` moves an old `origin` to the new address silently (`scripts/agent/move-remote.mjs`).
+  The Vercel project, its status context and the address `gq-projects-crm.vercel.app` are unchanged, as is her
+  folder `GQ/gq-projects-crm`.

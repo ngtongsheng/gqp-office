@@ -3,7 +3,7 @@
 Status: Supabase, GitHub secrets and Vercel (project, env vars, auth URLs) are set up. Merging to `main` deploys; a migration on `main` first dumps prod, then applies. Supabase and Vercel moved to Vicky's accounts on 2026-12-10
 (`docs/handover-migration.md`).
 
-Vercel project: `gq-projects-crm` (Vicky's team "GQ Projects", slug `gq-projects1`, Pro), linked to GitHub `ngtongsheng/gq-projects-crm`, production branch `main`. Tong Sheng has no seat on the team: for Vercel work he signs in to her account or instructs her agent.
+Vercel project: `gq-projects-crm` (Vicky's team "GQ Projects", slug `gq-projects1`, Pro), linked to GitHub `ngtongsheng/gqp-office`, production branch `main`. Tong Sheng has no seat on the team: for Vercel work he signs in to her account or instructs her agent.
 
 | Environment | Where it runs | URL | Database | Env vars come from |
 |---|---|---|---|---|
@@ -158,8 +158,8 @@ The workflows must exist on `main` before PR checks can run, so these are done a
 2. Once protection is available, run this (required checks are the job names `checks` and `migration-guard`; admins are not enforced so the owner can still push to `main` directly):
 
    ```sh
-   gh api -X PATCH repos/ngtongsheng/gq-projects-crm -F allow_auto_merge=true
-   gh api -X PUT repos/ngtongsheng/gq-projects-crm/branches/main/protection --input - <<'JSON'
+   gh api -X PATCH repos/ngtongsheng/gqp-office -F allow_auto_merge=true
+   gh api -X PUT repos/ngtongsheng/gqp-office/branches/main/protection --input - <<'JSON'
    {
      "required_status_checks": {
        "strict": false,
