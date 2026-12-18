@@ -89,4 +89,4 @@ Read [CLAUDE.md](CLAUDE.md). In short: work on a branch or worktree, keep the ch
 - [docs/onboarding.md](docs/onboarding.md): adding an editor to the repo
 - [docs/debt.md](docs/debt.md): known shortcuts
 - [docs/desktop-findings.md](docs/desktop-findings.md): Claude Desktop (Code mode) test results
-- `docs/loops/`: build plan history
+- Build plan history lives in the maintainer's private hub (not in this repo)

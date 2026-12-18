@@ -91,7 +91,7 @@ approval to build and ship without asking her.
   has, or a step still fails after two fix attempts.
 
 ## Where things live
-- `docs/decisions.md`: why things are the way they are. `docs/loops/`: the build plan history.
+- `docs/decisions.md`: why things are the way they are. Build plan history lives in the maintainer's private hub (not in this repo).
 - `docs/environments.md`: Supabase projects, Vercel, keys and where they live.
 - `docs/laptop.md`: how her laptop is set up and what each `pnpm catch-up` step does; read it when catch-up fails.
 - `docs/debt.md`: known shortcuts. Log any new one there with what, why and when to fix.
