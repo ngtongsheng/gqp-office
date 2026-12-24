@@ -125,9 +125,16 @@ export function MarketingEventSheet({
           </section>
 
           <section className="flex flex-col gap-2">
-            <h2 className="font-heading text-base font-medium">
-              {t("All cost items")}
-            </h2>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="font-heading text-base font-medium">
+                {t("All cost items")}
+              </h2>
+              {canEdit && (
+                <span className="text-sm text-muted-foreground">
+                  {t("Tap a line to edit")}
+                </span>
+              )}
+            </div>
             <div className="overflow-hidden rounded-xl border bg-card">
               <Table>
                 <TableHeader className="bg-sunk">
@@ -162,9 +169,14 @@ export function MarketingEventSheet({
                       <TableRow className="bg-sunk hover:bg-sunk">
                         <TableCell
                           colSpan={8}
-                          className="px-3 py-1.5 text-xs font-semibold uppercase"
+                          className="px-3 py-1.5 text-xs font-semibold"
                         >
-                          {group.group}
+                          <div className="flex justify-between gap-2">
+                            <span className="uppercase">{group.group}</span>
+                            <span className="font-mono tabular-nums">
+                              {formatRm(group.total)}
+                            </span>
+                          </div>
                         </TableCell>
                       </TableRow>
                       {group.items.map((item) => (
@@ -175,19 +187,19 @@ export function MarketingEventSheet({
                           onOpen={() => onOpenItem(item)}
                         />
                       ))}
-                      <TableRow className="font-semibold hover:bg-sunk">
-                        <TableCell className={cn(textCell, "text-right")}>
-                          {t("Subtotal")}
-                        </TableCell>
-                        <TableCell className="max-md:hidden" />
-                        <TableCell colSpan={4} className="max-lg:hidden" />
-                        <TableCell className={numberCell}>
-                          {formatRm(group.total)}
-                        </TableCell>
-                        <TableCell className="max-lg:hidden" />
-                      </TableRow>
                     </Fragment>
                   ))}
+                  <TableRow className="font-semibold hover:bg-sunk">
+                    <TableCell className={cn(textCell, "uppercase")}>
+                      {t("Total")}
+                    </TableCell>
+                    <TableCell className="max-md:hidden" />
+                    <TableCell colSpan={4} className="max-lg:hidden" />
+                    <TableCell className={numberCell}>
+                      {formatRm(sheet.total)}
+                    </TableCell>
+                    <TableCell className="max-lg:hidden" />
+                  </TableRow>
                 </TableBody>
               </Table>
             </div>

@@ -873,7 +873,9 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
   The Vercel project, its status context and the address `gq-projects-crm.vercel.app` are unchanged, as is her
   folder `GQ/gq-projects-crm`.
 
-## Loop 20-claims-marketing-samples-fixes (parity: travel claim and reminders)
+## Loop 20-claims-marketing-samples-fixes (parity)
+
+### Travel claim and reminders
 
 - Amounts, dates and report wording on the travel claim follow the app (RM with two decimals, short month names, BM
   for a BM person, "not submitted yet" for any report not yet in), not the demo's text.
@@ -884,3 +886,12 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
 - The cut-off day is a sentence at the end of the page description. A Site Supervisor's form links to `/overtime`,
   where overtime claims are keyed.
 - The printed claim form uses the shared A4 letterhead.
+
+### Marketing expense and Custom samples
+
+- Marketing amounts and dates follow the app (tiles and event figures in RM with two decimals, short month names,
+  dates with the year), not the demo's whole ringgit and day-month dates.
+- Marketing views do not repeat the tab name as a panel heading over the expense log and vendors; counts sit by the
+  filters. The vendors sort is a dropdown beside the year picker, not the demo's two buttons.
+- Custom samples says the loan period as its own sentence so the text translates, a new sample's code starts blank
+  (the database numbers it), and Remind uses the app's outline button, not a green one.

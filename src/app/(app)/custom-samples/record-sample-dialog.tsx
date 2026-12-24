@@ -87,7 +87,7 @@ export function RecordSampleDialog({
       toast.success(
         editing
           ? t("Saved")
-          : `${textOf(formData, "code") || t("The sample")} ${t("recorded – salespeople can now borrow it")}`,
+          : `${result.code} ${t("recorded – salespeople can now borrow it")}`,
       );
       setOpen(false);
     });

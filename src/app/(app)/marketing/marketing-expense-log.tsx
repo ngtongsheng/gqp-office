@@ -2,7 +2,7 @@
 
 import { Download, Plus, Receipt } from "lucide-react";
 import { useState } from "react";
-import { DataTable } from "@/components/app/data-table";
+import { DataTable, type DataTableColumn } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,7 @@ import {
 import { formatDate, formatMonth } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
 import { useT } from "@/lib/i18n/language-context";
+import { cn } from "@/lib/utils";
 import { MarketingExcelImportDialog } from "./marketing-excel-import-dialog";
 import { MarketingExpenseDialog } from "./marketing-expense-dialog";
 import {
@@ -33,6 +34,13 @@ import type {
 
 // Radix Select cannot hold an empty value, so "every month / category" is this word.
 const ALL = "all";
+
+// Nine columns have to fit 1280px.
+const fitted = (columns: DataTableColumn<MarketingExpense>[]) =>
+  columns.map((column) => ({
+    ...column,
+    className: cn("px-2", column.className),
+  }));
 
 type MarketingExpenseLogProps = {
   expenses: readonly MarketingExpense[];
@@ -142,7 +150,7 @@ export function MarketingExpenseLog({
             }
           />
         }
-        columns={[
+        columns={fitted([
           {
             key: "date",
             header: t("Date"),
@@ -151,7 +159,7 @@ export function MarketingExpenseLog({
           {
             key: "category",
             header: t("Category"),
-            className: "max-md:hidden",
+            className: "max-md:hidden whitespace-normal",
             cell: (expense) => categoryName.get(expense.categoryId),
           },
           {
@@ -159,7 +167,7 @@ export function MarketingExpenseLog({
             header: t("Description"),
             cell: (expense) => {
               const text = (
-                <span className="flex flex-col whitespace-normal">
+                <span className="flex min-w-32 flex-col whitespace-normal">
                   {expense.description}
                   {expense.eventName && (
                     <span className="text-xs text-muted-foreground">
@@ -184,7 +192,7 @@ export function MarketingExpenseLog({
           {
             key: "vendor",
             header: t("Vendor"),
-            className: "max-md:hidden",
+            className: "max-md:hidden whitespace-normal",
             cell: (expense) => expense.vendorName,
           },
           {
@@ -212,7 +220,7 @@ export function MarketingExpenseLog({
           {
             key: "payment",
             header: t("Payment"),
-            className: "max-lg:hidden",
+            className: "max-lg:hidden whitespace-normal",
             cell: (expense) => t(PAYMENT_METHOD_LABEL[expense.paymentMethod]),
           },
           {
@@ -225,7 +233,7 @@ export function MarketingExpenseLog({
               </span>
             ),
           },
-        ]}
+        ])}
       />
       {dialog !== null && (dialog === "new" || editing) && (
         <MarketingExpenseDialog

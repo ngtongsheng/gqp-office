@@ -16,8 +16,11 @@ import { cn } from "@/lib/utils";
 import { formatForeign, type StatementRow } from "./marketing-prepaid";
 
 const head =
-  "h-9 px-3.5 text-[11px] font-semibold tracking-wider whitespace-nowrap text-muted-foreground uppercase";
-const numberCell = "px-3.5 py-2.5 text-right font-mono tabular-nums";
+  "h-9 px-2 text-[11px] font-semibold tracking-wider whitespace-nowrap text-muted-foreground uppercase";
+const numberCell = "px-2 py-2.5 text-right font-mono tabular-nums";
+
+// The headers already say RM, and ten columns have to fit 1280px.
+const figure = (amount: number) => formatRm(amount).replace("RM ", "");
 
 /** The entries of one vendor, or of all, with the balance after each (demo mkPreStatement). A top-up row is tinted. */
 export function MarketingPrepaidStatement({
@@ -74,7 +77,7 @@ export function MarketingPrepaidStatement({
                 row.kind === "top_up" && "bg-good-bg/40",
               )}
             >
-              <TableCell className="px-3.5 py-2.5 font-mono whitespace-nowrap tabular-nums">
+              <TableCell className="px-2 py-2.5 font-mono whitespace-nowrap tabular-nums">
                 {canEdit ? (
                   <button
                     type="button"
@@ -88,14 +91,12 @@ export function MarketingPrepaidStatement({
                 )}
               </TableCell>
               {showVendor && (
-                <TableCell className="px-3.5 py-2.5">
-                  {row.vendorName}
-                </TableCell>
+                <TableCell className="px-2 py-2.5">{row.vendorName}</TableCell>
               )}
-              <TableCell className="px-3.5 py-2.5 whitespace-normal">
+              <TableCell className="px-2 py-2.5 whitespace-normal">
                 {row.description}
               </TableCell>
-              <TableCell className="px-3.5 py-2.5 max-md:hidden">
+              <TableCell className="px-2 py-2.5 max-md:hidden">
                 {row.mofRef}
               </TableCell>
               <TableCell className={cn(numberCell, "max-lg:hidden")}>
@@ -104,10 +105,10 @@ export function MarketingPrepaidStatement({
                   : ""}
               </TableCell>
               <TableCell className={numberCell}>
-                {row.kind === "top_up" ? formatRm(row.amountRm) : ""}
+                {row.kind === "top_up" ? figure(row.amountRm) : ""}
               </TableCell>
               <TableCell className={numberCell}>
-                {row.kind === "deduction" ? formatRm(row.amountRm) : ""}
+                {row.kind === "deduction" ? figure(row.amountRm) : ""}
               </TableCell>
               <TableCell
                 className={cn(
@@ -116,14 +117,14 @@ export function MarketingPrepaidStatement({
                   row.runningBalance < 0 && "text-bad",
                 )}
               >
-                {formatRm(row.runningBalance)}
+                {figure(row.runningBalance)}
               </TableCell>
-              <TableCell className="px-3.5 py-2.5 max-lg:hidden">
+              <TableCell className="px-2 py-2.5 max-lg:hidden">
                 {row.marketingFoc && (
                   <StatusBadge tone="info">{t("Yes")}</StatusBadge>
                 )}
               </TableCell>
-              <TableCell className="px-3.5 py-2.5 whitespace-normal text-muted-foreground max-lg:hidden">
+              <TableCell className="px-2 py-2.5 whitespace-normal text-muted-foreground max-lg:hidden">
                 {row.remarks}
               </TableCell>
             </TableRow>

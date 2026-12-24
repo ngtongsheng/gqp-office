@@ -319,7 +319,7 @@ export function MarketingDashboardView({
               <TableBody>
                 {eventCosts.map((event) => (
                   <TableRow key={event.eventId} className="hover:bg-sunk">
-                    <TableCell className="px-3.5 py-2.5">
+                    <TableCell className="px-3.5 py-2.5 whitespace-normal">
                       <Link
                         href={`/marketing?view=events&event=${event.eventId}`}
                         className="hover:underline"
@@ -333,7 +333,7 @@ export function MarketingDashboardView({
                   </TableRow>
                 ))}
                 <TableRow className="font-semibold hover:bg-sunk">
-                  <TableCell className="px-3.5 py-2.5">
+                  <TableCell className="px-3.5 py-2.5 whitespace-normal">
                     {t("Marketing log + events")}
                   </TableCell>
                   <TableCell className={cn(numberCell, "px-3.5")}>
