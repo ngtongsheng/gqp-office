@@ -7,6 +7,7 @@ import {
   removeExampleRows,
 } from "../../scripts/example-data/example-rows";
 import { exampleId } from "../../scripts/example-data/ids";
+import { ensureMarketingCategories } from "../../scripts/example-data/marketing";
 import { TEST_USERS } from "../../scripts/example-data/people";
 import type { People } from "../../scripts/example-data/types";
 import { todayMyt } from "../../src/lib/format/date";
@@ -150,7 +151,11 @@ async function addPeople(): Promise<People> {
 describe("example dataset", () => {
   it("is accepted by the database, payouts included", async () => {
     const people = await addPeople();
-    const data = buildExampleData({ people, today: todayMyt() });
+    const data = buildExampleData({
+      people,
+      today: todayMyt(),
+      marketingCategories: await ensureMarketingCategories(sqlClient(t.db)),
+    });
 
     for (const spec of data.tables) {
       for (const row of spec.rows) {
@@ -183,8 +188,12 @@ describe("example dataset", () => {
 
   it("seeds twice to the same rows, and the reset clears quotes the team changed", async () => {
     const people = await addPeople();
-    const data = buildExampleData({ people, today: todayMyt() });
     const client = sqlClient(t.db);
+    const data = buildExampleData({
+      people,
+      today: todayMyt(),
+      marketingCategories: await ensureMarketingCategories(client),
+    });
     const count = async (table: string) =>
       (
         await t.db.query<{ n: number }>(
@@ -272,5 +281,64 @@ describe("example dataset", () => {
       "pending_pickup",
       "returned_to_supplier",
     ]);
+  });
+
+  it("shows every state on the claim, marketing and custom sample screens", async () => {
+    const query = async <T>(sql: string) => (await t.db.query<T>(sql)).rows;
+
+    const claims = await query<{ status: string; report_in: boolean }>(
+      `select c.status, exists (
+         select 1 from public.monthly_reports r
+         where r.profile_id = c.profile_id and r.month = c.month and r.status <> 'draft'
+       ) as report_in
+       from public.travel_claims c`,
+    );
+    expect(new Set(claims.map((c) => `${c.status}:${c.report_in}`))).toEqual(
+      new Set([
+        "draft:false",
+        "submitted:true",
+        "submitted:false",
+        "released:true",
+      ]),
+    );
+
+    const low = await query(
+      "select 1 from public.marketing_prepaid_balances where low",
+    );
+    expect(low).toHaveLength(1);
+
+    const samples = await query<{ code: string; state: string }>(
+      `select s.code, case
+         when s.given_on is not null then 'given'
+         when l.id is null then 'free'
+         when l.returned_marked_on is not null then 'to confirm'
+         when l.due_on < (now() at time zone 'Asia/Kuala_Lumpur')::date then 'overdue'
+         else 'on loan' end as state
+       from public.custom_samples s
+       left join public.custom_sample_loans l on l.sample_id = s.id and l.back_on is null
+       order by s.code`,
+    );
+    expect(samples).toEqual([
+      { code: "TS-001", state: "overdue" },
+      { code: "TS-002", state: "free" },
+      { code: "TS-003", state: "on loan" },
+      { code: "TS-004", state: "to confirm" },
+      { code: "TS-005", state: "given" },
+    ]);
+  });
+
+  it("adds a marketing category the team renamed, and keeps theirs", async () => {
+    await t.db.query(
+      "update public.marketing_categories set name = 'Couriers' where name = 'Full Piece Sample'",
+    );
+    const ids = await ensureMarketingCategories(sqlClient(t.db));
+
+    const { rows } = await t.db.query<{ id: string; name: string }>(
+      "select id, name from public.marketing_categories where name in ('Couriers', 'Full Piece Sample')",
+    );
+    expect(rows).toHaveLength(2);
+    expect(ids["Full Piece Sample"]).toBe(
+      rows.find((r) => r.name === "Full Piece Sample")?.id,
+    );
   });
 });

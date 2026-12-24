@@ -7,6 +7,7 @@ import { logServerError } from "@/lib/log-server-error";
 import { createReadLink } from "@/lib/storage/signed-url";
 import { createUploadTarget, type UploadTarget } from "@/lib/storage/upload";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { plainRefusal } from "@/lib/supabase/plain-refusal";
 import { createClient } from "@/lib/supabase/server";
 import {
   canBorrowCustomSample,
@@ -14,14 +15,11 @@ import {
   keepsCustomSamples,
 } from "./custom-sample-access";
 import { borrowSampleSchema, recordSampleSchema } from "./custom-sample-input";
-import {
-  NOT_FOUND,
-  plainRefusal,
-  sampleId,
-  TRY_AGAIN,
-} from "./custom-sample-refusal";
+import { NOT_FOUND, sampleId, TRY_AGAIN } from "./custom-sample-refusal";
 
 export type CustomSampleResult = { error: string | null };
+/** `code` is the number the sample was saved under, so a blank one can be read out. */
+export type SaveResult = { error: string } | { error: null; code: string };
 export type BorrowResult = { error: string } | { error: null; dueOn: string };
 export type UploadTargetResult =
   | { error: string }
@@ -54,9 +52,7 @@ export async function requestCustomSamplePhotoUpload(
 }
 
 /** Records a new sample, or saves changes to one. A blank code takes the next TS-### number. */
-export async function saveCustomSample(
-  input: unknown,
-): Promise<CustomSampleResult> {
+export async function saveCustomSample(input: unknown): Promise<SaveResult> {
   const me = await requirePage("tuft");
   if (!keepsCustomSamples(me.jobRole)) return { error: NOT_KEEPER };
   const parsed = recordSampleSchema.safeParse(input);
@@ -84,7 +80,7 @@ export async function saveCustomSample(
           ...(form.photoPath ? { photo_path: form.photoPath } : {}),
         })
         .eq("id", form.id)
-        .select("id")
+        .select("code")
     : await supabase
         .from("custom_samples")
         .insert({
@@ -93,7 +89,7 @@ export async function saveCustomSample(
           photo_path: form.photoPath,
           ...fields,
         })
-        .select("id");
+        .select("code");
   if (error) {
     if (error.code === "23505") {
       return { error: `${form.code ?? "That code"} is already used.` };
@@ -110,7 +106,7 @@ export async function saveCustomSample(
   if (data.length === 0) return { error: NOT_FOUND };
 
   revalidatePath("/custom-samples");
-  return { error: null };
+  return { error: null, code: data[0].code };
 }
 
 /** Deletes a sample that was never lent or given away. */

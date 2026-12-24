@@ -14,6 +14,7 @@ import {
 } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
 import type { Translate } from "@/lib/i18n/translate";
+import { cn } from "@/lib/utils";
 import {
   loadTravelClaimRows,
   type TravelClaimListRow,
@@ -27,6 +28,11 @@ import { REPORT_STATUS_TEXT, travelClaimPill } from "./travel-claim-status";
 
 const amount = (value: number | null | undefined) =>
   value ? formatRm(value) : "—";
+
+// The list has to fit 1280px, so as in the demo only the total says RM and dates drop the year.
+const figure = (value: number | null | undefined) =>
+  amount(value).replace("RM ", "");
+const dayMonth = (date: CalendarDate) => formatDate(date).slice(0, -5);
 
 /** What is paid: the final amount Jany set, else what was claimed (demo tcPay). */
 const payable = (row: TravelClaimListRow) =>
@@ -63,13 +69,14 @@ export async function AllClaims({
     (row) => row.claim?.id === openClaimId && row.claim.status !== "draft",
   );
   const period = claimPeriod(month, cutOffDay);
+  const periodLabel = `${dayMonth(period.from)} – ${formatDate(period.to)}`;
 
   const columns: DataTableColumn<TravelClaimListRow>[] = [
     {
       key: "name",
       header: t("Name"),
       cell: (row) => (
-        <div className="min-w-32">
+        <div className="min-w-24">
           <span className="font-medium">{row.name}</span>
           <span className="block text-xs text-muted-foreground">
             {t(JobRoleLabel[row.jobRole])}
@@ -81,7 +88,7 @@ export async function AllClaims({
       key: "petrol",
       header: t("Petrol + toll"),
       numeric: true,
-      cell: (row) => amount(row.claim?.petrolParkingToll),
+      cell: (row) => figure(row.claim?.petrolParkingToll),
     },
     {
       key: "limit",
@@ -99,7 +106,7 @@ export async function AllClaims({
                 : undefined
             }
           >
-            {formatRm(row.monthlyLimit)}
+            {figure(row.monthlyLimit)}
           </span>
         ),
     },
@@ -108,21 +115,21 @@ export async function AllClaims({
       header: t("Outstation"),
       numeric: true,
       className: "max-md:hidden",
-      cell: (row) => amount(row.claim?.outstation),
+      cell: (row) => figure(row.claim?.outstation),
     },
     {
       key: "hotel",
       header: t("Hotel"),
       numeric: true,
       className: "max-md:hidden",
-      cell: (row) => amount(row.claim?.hotel),
+      cell: (row) => figure(row.claim?.hotel),
     },
     {
       key: "others",
       header: t("Others"),
       numeric: true,
       className: "max-md:hidden",
-      cell: (row) => amount(row.claim?.others),
+      cell: (row) => figure(row.claim?.others),
     },
     {
       key: "total",
@@ -140,7 +147,7 @@ export async function AllClaims({
         row.claim?.verifiedWithVickyOn ? (
           <span className="inline-flex items-center gap-1 whitespace-nowrap text-good">
             <Check aria-hidden className="size-3.5" />
-            {formatDate(row.claim.verifiedWithVickyOn)}
+            {dayMonth(row.claim.verifiedWithVickyOn)}
           </span>
         ) : (
           "—"
@@ -169,7 +176,7 @@ export async function AllClaims({
         return (
           <StatusBadge tone={pill.tone}>
             {t(pill.label)}
-            {pill.date && ` ${formatDate(pill.date)}`}
+            {pill.date && ` ${dayMonth(pill.date)}`}
           </StatusBadge>
         );
       },
@@ -205,7 +212,10 @@ export async function AllClaims({
           </span>
         </div>
         <DataTable
-          columns={columns}
+          columns={columns.map((column) => ({
+            ...column,
+            className: cn("px-2", column.className),
+          }))}
           rows={rows}
           getRowKey={(row) => row.personId}
           empty={
@@ -227,6 +237,7 @@ export async function AllClaims({
             key={opened.claim.id}
             row={{ ...opened, claim: opened.claim }}
             monthLabel={formatMonth(month)}
+            periodLabel={periodLabel}
             closeHref={listHref}
           />
           <TravelClaimPrint
@@ -234,7 +245,7 @@ export async function AllClaims({
             personName={opened.name}
             position={t(JobRoleLabel[opened.jobRole])}
             monthLabel={formatMonth(month)}
-            periodLabel={`${formatDate(period.from).slice(0, -5)} – ${formatDate(period.to)}`}
+            periodLabel={periodLabel}
             monthlyCap={opened.monthlyLimit}
             t={t}
           />

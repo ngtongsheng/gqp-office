@@ -73,7 +73,7 @@ export default async function MarketingPage({
       <PageHeader
         title={t("Marketing expense")}
         description={t(
-          "Everything the marketing team spends, by category and month.",
+          "One line per invoice / payment. The dashboard adds up by category and month automatically.",
         )}
         actions={
           canEdit && <MarketingCategoriesDialog categories={categories} />

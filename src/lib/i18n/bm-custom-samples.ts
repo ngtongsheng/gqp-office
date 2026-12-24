@@ -48,7 +48,6 @@ export const bmCustomSamples: Dictionary = {
     "Cari no. reka bentuk, nama, pelanggan, jurujual",
   Size: "Saiz",
   Supplier: "Pembekal",
-  "The sample": "Sampel",
   With: "Bersama",
   "With / client": "Bersama / pelanggan",
   "Yes, delete": "Ya, padam",

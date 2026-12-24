@@ -222,16 +222,6 @@
 - Why: `task_people()` is the existing RPC; widening it changes who can read the people list, which needs its own migration and a check of who should see whom.
 - When to fix: when Vicky wants a Sells-flag person from another role offered to the MD: add a migration for a people list that covers the Sells flag, then point the picker at it.
 
-## Parity checks not run for loop 25 screens (loop 25 exec)
-- What: `docs/office-parity/parity.md` was not run for the travel claim, Marketing expense, Custom samples or reminders screens. `pnpm dev` was not run either.
-- Why: the loop's migrations were kept off the shared test copy, because they would bring the old claim drop there before the owner approved it, and that would break Vicky's previews of `main`.
-- When to fix: run one parity pass per role before or right after go-live (owner, per the loop 25 owner actions). Log any drift in `drift-after-sweep.md`.
-
-## HR policy example text describes the old monthly claim (loop 25 task 05)
-- What: the HR policy example text in `scripts/example-data/hr.ts` still describes the old monthly claim. The example data has no travel claims, so a fresh example database shows none.
-- Why: the example text is copy, not a rule, and the loop kept to the claim code and migration. Example travel claims need the people and months in the example data to match.
-- When to fix: with the next example-data change: reword the policy text to the travel claim and add one or two example travel claims.
-
 ## Supabase CLI 3 not adopted (loop 26 #04, D4)
 - What: the supabase CLI stays on 2.x (`^2.122.1`); 3.4.0 is latest. Checked against 3.4.0: `db push` targets the local database unless `--remote` is given, so `checks` and `migrate-prod` would hit the wrong one; `db push --db-url` (`scripts/db-test-copy.ts`) and `db dump --linked` (backup) are deprecated; `db query --linked` (health) needs `--yes` or `--read-only` to run unattended; `migration list` (allow-list) needs `--remote`. `link --project-ref` and `projects list` work on 3.4.0.
 - Why: the `db push` behaviour was checked from release notes only (CLI help was denied), and the rest can only be proven by real runs against the databases. Changing the workflows needs those runs, so the loop reverted the upgrade.
@@ -247,20 +237,10 @@
 - Why: filtering by year in the query changes which rows the screens show, so it needs an owner decision on the screens (loop 27 D5 kept the events panel unfiltered).
 - When to fix: when the marketing history import takes any marketing table near 800 rows: filter by year in the query.
 
-## Marketing saves and import are not atomic (audit A5, A6)
-- What: saving categories deletes first and upserts second; a failed upsert (a name swap hits the `lower(name)` unique index) leaves the deletes done (A5). A failed import rollback undoes only the inserted lines, so new categories, vendors, events and event updates stay (A6).
-- Why: a real fix needs one SQL function or a transaction in a new migration (A5, A6).
-- When to fix: the next marketing migration: move category save and import into one SQL function.
-
-## Custom sample codes, photos and error handling (audit A10, A12, A13)
-- What: the next `TS-###` code is `max()+1` with no lock, so two samples saved at once collide and the second sees "That code is already used." (A12). Replacing a photo leaves the old file in storage, and 44 px list thumbnails download the full photo (A13). `void openCustomSamplePhoto(id).then(...)` has no rejection handler (A10).
-- Why: A12 needs a sequence or a retry in a migration. A13 needs a storage clean-up and a thumbnail size. A10 stayed open in loop 27 task 02: `custom-sample-sheet.tsx` has no error message to reuse, and a failed result there keeps the page's photo link without saying anything.
-- When to fix: A12 at the next custom-sample migration. A13 when storage or phone data use is raised. A10 with the next change to `custom-sample-sheet.tsx`: handle the rejection the same way as a failed result (keep the page's link), or agree an error message first.
-
-## Travel claim lock message is generic (audit A16)
-- What: every 42501 on update shows "This claim is released", but the guard raises 42501 for five other reasons (overtime for non-site staff, not the owner, ...). Claim review matches `message.includes(NO_REPORT)`, while custom samples pass the database message through `plainRefusal`.
-- Why: a new message changes what people see on the claim action. Moving `plainRefusal` to `lib` touches a second feature.
-- When to fix: the next travel-claim change: show the guard's own message, and move `plainRefusal` to `lib`.
+## Custom sample photos and error handling (audit A10, A13)
+- What: replacing a photo leaves the old file in storage, and 44 px list thumbnails download the full photo (A13). `void openCustomSamplePhoto(id).then(...)` has no rejection handler (A10).
+- Why: A13 needs a storage clean-up and a thumbnail size. A10 stayed open in loop 27 task 02: `custom-sample-sheet.tsx` has no error message to reuse, and a failed result there keeps the page's photo link without saying anything.
+- When to fix: A13 when storage or phone data use is raised. A10 with the next change to `custom-sample-sheet.tsx`: handle the rejection the same way as a failed result (keep the page's link), or agree an error message first.
 
 ## Costing editor components are one function each (audit B7)
 - What: `QuoteEditor` (about 380 lines) and `ItemRow` (about 330 lines) are one function each in `costing/[id]/`.

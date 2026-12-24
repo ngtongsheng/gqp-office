@@ -3,7 +3,7 @@
 Found by running `parity.md` in Chrome against the test copy (2026-11-16). Size: S under a day, M a few files with
 queries, L migration, new rule or a business answer. IDs are used by the per-task reports in
 `docs/loops/21-parity-sweep/reports/`. Ranked S first, then M, then L; inside each size grouped by screen. Loop 22 takes
-the S and M rows first if the owner wants them. 42 rows: S 10, M 21, L 11.
+the S and M rows first if the owner wants them. 43 rows: S 11, M 21, L 11.
 
 Same cause, one fix: [IN2], [SW4] and [ST5] share the read scope of MOFs per role; [SW5] belongs to the shell.
 
@@ -21,6 +21,7 @@ Same cause, one fix: [IN2], [SW4] and [ST5] share the read scope of MOFs per rol
 | Claims | sales, bd, director, site | both | [CL1] The demo's banner adds "submitted with the <month> monthly report (due <date>)" and the expense heading adds "N visits / site jobs logged this month"; the app shows neither | Needs the report due date and the month's visit count in the claimant loader; more than 3 files |
 | Claims | md, accounts | both | [CL2] The late-collection Appeal and Decide dialogs and Commission's link to the Appeals tab were not compared: the example data has no line with a late cut and no appeal | Add a late-cut line and a pending appeal to the example data, then run them in both tabs |
 | Claims | all | both | [CL3] BM and Chinese labels were not compared at 390 px or 1280 px: a test person's language cannot be switched from the dev panel, and Vicky has not reviewed the wording | Needs a test person per language or a language switch in the dev panel |
+| Marketing expense | md, support, ssup, accounts | both | [MK1] Amounts in the expense log, vendor, event cost and give-away tables have no thousands separator (1750.00; the demo shows 1,750.00) | Needs one shared formatter in five views, more than 3 files |
 
 ## Medium (M)
 

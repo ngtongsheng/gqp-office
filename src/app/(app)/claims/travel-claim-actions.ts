@@ -5,6 +5,7 @@ import { requirePage } from "@/lib/auth/require-page";
 import { canFileClaim } from "@/lib/domain/claim-eligibility";
 import { todayMyt } from "@/lib/format/date";
 import { logServerError } from "@/lib/log-server-error";
+import { plainRefusal } from "@/lib/supabase/plain-refusal";
 import { createClient } from "@/lib/supabase/server";
 import { travelClaimMonths } from "./claim-month";
 import { loadClaimSettings } from "./claim-settings-data";
@@ -19,6 +20,18 @@ const TRY_AGAIN = "Could not save. Try again.";
 const NOT_FILER = "Your role does not file a travel claim.";
 const WRONG_MONTH = "Pick a claim month from the list.";
 const RELEASED = "This claim is released, so it can't be changed now.";
+/** guard_travel_claim_write's wording for the same thing. */
+const GUARD_RELEASED = "A released claim cannot be changed.";
+
+/**
+ * What to show when the database refuses the write, or null when it failed for another reason.
+ * `bare` stands in for a policy refusal, which has no words of its own.
+ */
+function refusal(error: { code?: string; message?: string }, bare: string) {
+  if (error.code !== "42501") return null;
+  const plain = plainRefusal(error);
+  return plain === GUARD_RELEASED ? RELEASED : (plain ?? bare);
+}
 
 /**
  * Saves the person's travel claim for a claim month and sends it to Jany: the first time it is
@@ -78,6 +91,8 @@ export async function submitTravelClaim(
     }
     // Another tab started it first: update theirs.
     if (started.error.code !== "23505") {
+      const refused = refusal(started.error, NOT_FILER);
+      if (refused) return { error: refused };
       logServerError("Could not start the travel claim", started.error, {
         profileId: me.id,
         month,
@@ -103,7 +118,14 @@ export async function submitTravelClaim(
     .eq("id", claim.id)
     .select("id");
   if (saved.error || saved.data.length === 0) {
-    if (saved.error?.code === "42501") return { error: RELEASED };
+    if (saved.error) {
+      const refused = refusal(saved.error, RELEASED);
+      if (refused) return { error: refused };
+    } else {
+      // Row-level security hides a released claim from updates: it may have just been released.
+      const latest = await find();
+      if (latest.data?.status === "released") return { error: RELEASED };
+    }
     logServerError(
       "Could not update the travel claim",
       saved.error ?? "The update changed no rows",

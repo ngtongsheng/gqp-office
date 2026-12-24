@@ -41,7 +41,6 @@ export const zhCustomSamples: Dictionary = {
   "Search design no., name, client, salesperson":
     "搜索款号、名称、客户、销售员",
   Size: "尺寸",
-  "The sample": "样板",
   With: "持有人",
   "With / client": "持有人 / 客户",
   borrowed: "借用于",

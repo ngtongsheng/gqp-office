@@ -25,8 +25,6 @@ export const zhMarketing: Dictionary = {
   "Edit expense": "编辑开销",
   Event: "活动",
   Events: "活动",
-  "Everything the marketing team spends, by category and month.":
-    "市场部的所有开销，按类别和月份列出。",
   "Expense added": "已添加开销",
   "Expense categories": "开销类别",
   "Expense deleted.": "开销已删除。",
@@ -192,7 +190,6 @@ export const zhMarketing: Dictionary = {
   "Summary by cost group": "按费用类别汇总",
   Group: "类别",
   "All cost items": "所有费用项目",
-  Subtotal: "小计",
   "(no description)": "(无说明)",
   "Foreign amt": "外币金额",
   TOTAL: "总计",
@@ -325,4 +322,9 @@ export const zhMarketing: Dictionary = {
   and: "还有",
   more: "行",
   row: "行",
+  "One line per invoice / payment. The dashboard adds up by category and month automatically.":
+    "每张发票／每笔付款记一行。总览会自动按类别和月份汇总。",
+  "Tap a line to edit": "点一行即可编辑",
+  "Companies on your invoices are added automatically. Tap a name to add contact details or see their invoices. When you pay a part-timer, key it in the Expense log with their name as the vendor.":
+    "发票上的公司会自动加入。点名称可补充联系方式或查看其发票。支付兼职人员时，请在开销记录中以其姓名作为供应商入账。",
 };

@@ -208,6 +208,13 @@ export function MarketingVendorsView({
           </Table>
         </div>
       )}
+      {canEdit && (
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "Companies on your invoices are added automatically. Tap a name to add contact details or see their invoices. When you pay a part-timer, key it in the Expense log with their name as the vendor.",
+          )}
+        </p>
+      )}
       {canEdit && (adding || editing) && (
         <MarketingVendorDialog
           key={dialog}

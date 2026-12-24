@@ -67,7 +67,9 @@ export default async function ClaimsPage({
         title={title}
         description={`${t("Staff fill in one summary per month and hand the printed form with receipts to Jany. Tap a name to check it, tick Vicky's OK and release. Release unlocks once that person's monthly report is submitted.")} ${t("Cut-off day")}: ${settings.cutOffDay}.`}
       />
-      <ClaimTabs tabs={tabs} active={view} label={t("Claims views")} />
+      {files && (
+        <ClaimTabs tabs={tabs} active={view} label={t("Claims views")} />
+      )}
       {view === "all" && (
         <>
           <OvertimeToDecide me={me} t={t} />

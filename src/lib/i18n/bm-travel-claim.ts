@@ -97,5 +97,13 @@ export const bmTravelClaim: Dictionary = {
     "Tuntutan itu tidak dijumpai. Muat semula halaman.",
   "This claim is no longer waiting to be checked. Reload the page.":
     "Tuntutan ini tidak lagi menunggu semakan. Muat semula halaman.",
-  "Monthly report not submitted yet": "Laporan bulanan belum dihantar",
+  "Monthly report not submitted yet.": "Laporan bulanan belum dihantar.",
+  "Only Site Supervisors claim overtime.":
+    "Hanya Penyelia Tapak boleh menuntut kerja lebih masa.",
+  "A released claim cannot be changed.":
+    "Tuntutan yang sudah dilepaskan tidak boleh diubah.",
+  "Only the person changes their claim.":
+    "Hanya orang itu sendiri boleh mengubah tuntutannya.",
+  "Only HR & Accounts or the MD checks a submitted claim.":
+    "Hanya HR & Akaun atau MD yang menyemak tuntutan yang dihantar.",
 };

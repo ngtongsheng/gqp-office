@@ -10,6 +10,7 @@ import {
   insertExampleRows,
   removeExampleRows,
 } from "./example-data/example-rows.ts";
+import { ensureMarketingCategories } from "./example-data/marketing.ts";
 import { ensureTestUsers } from "./example-data/test-users.ts";
 
 function requireEnv(name: string): string {
@@ -26,7 +27,12 @@ const supabase = createClient(url, requireEnv("SUPABASE_SERVICE_ROLE_KEY"), {
 });
 
 const { people, signIns } = await ensureTestUsers(supabase);
-const data = buildExampleData({ people, today: todayMyt() });
+const marketingCategories = await ensureMarketingCategories(supabase);
+const data = buildExampleData({
+  people,
+  today: todayMyt(),
+  marketingCategories,
+});
 
 await removeExampleRows(supabase, data);
 const counts = await insertExampleRows(supabase, data);

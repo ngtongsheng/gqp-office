@@ -84,5 +84,10 @@ export const zhTravelClaim: Dictionary = {
   "Could not find that claim. Reload the page.": "找不到该报销。请刷新页面。",
   "This claim is no longer waiting to be checked. Reload the page.":
     "该报销已不在待审核状态。请刷新页面。",
-  "Monthly report not submitted yet": "月报尚未提交",
+  "Monthly report not submitted yet.": "月报尚未提交。",
+  "Only Site Supervisors claim overtime.": "只有工地主管可以申报加班费。",
+  "A released claim cannot be changed.": "已放行的报销不能更改。",
+  "Only the person changes their claim.": "只有本人可以更改自己的报销。",
+  "Only HR & Accounts or the MD checks a submitted claim.":
+    "只有人事与会计或董事总经理审核已提交的报销。",
 };

@@ -701,7 +701,8 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
 - The loop ran in a worktree on `loop/25-claims-marketing-samples`. The executor merged `main` in, ran the checks and
   pushed the branch; it did not merge to `main` (D14).
 - `pnpm dev` and the parity checks were not run during the loop. They need the branch migrations on the shared test copy,
-  which would bring the old claim drop there before the owner approves it. Logged in `docs/debt.md`.
+  which would bring the old claim drop there before the owner approves it. Run on 2026-12-24
+  (loop 20-claims-marketing-samples-fixes).
 - The first `pnpm build` failed: three return actions in `custom-sample-loan-actions.ts` were non-async arrow exports in a
   `"use server"` file. They are async functions now; `pnpm build` is part of the acceptance from then on.
 - The migration guard flags the `role_page_access.page_key` check drop (task 01). The check is re-added wider, so no data
@@ -720,8 +721,7 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
 - The release sheet opens from an Open button in All claims.
 - The travel claim reuses the monthly-claim helpers for the claim month, period and caps, the settings loader, the print
   button and the banner. The print has no on-time or late text.
-- Receipts uploaded to the old claim stay in storage (see `docs/debt.md`). Example travel claims are not in the example
-  data, and the HR policy example text still describes the old claim (see `docs/debt.md`).
+- Receipts uploaded to the old claim stay in storage (see `docs/debt.md`).
 
 ### Dashboard reminders (task 16)
 - Reminders sit in a new panel above each dashboard and on `/today` for site. They are not added to the Home list.
@@ -766,7 +766,7 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
 - Edit is hidden on a given-away sample (the database refuses it anyway). Give away is offered to the office and to the
   current borrower; the database decides, and a sample already given away answers "already given away".
 - Return, give away and loan-period saves are server actions with the database's own refusals passed through
-  (`custom-sample-refusal.ts`); the settings dialog saves `app_settings.customSamples` through the keepers' policies
+  (`plainRefusal` in `src/lib/supabase/plain-refusal.ts`); the settings dialog saves `app_settings.customSamples` through the keepers' policies
   from task 06.
 
 ### Marketing expense log and categories (task 10)
@@ -775,8 +775,8 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
 - The demo's "Older categories still on expenses" panel is not built: expenses link to a category by id, so a category
   that expenses use cannot be deleted (the row shows "N used") and none are left behind. The way to retire a category
   is to move its expenses to another one by editing them.
-- The categories dialog only has Move up, like the demo. Save deletes removed rows first and then saves names and
-  order, so a refused delete changes nothing.
+- The categories dialog only has Move up, like the demo. Save is one transaction (`save_marketing_categories`), so a
+  refused delete or name changes nothing.
 - A vendor typed in the expense form that matches no vendor (any capitalisation) is added as a company vendor in the
   same save; a failed expense save after that leaves the new vendor in the list.
 - Delete asks "Delete this expense?" first (the demo does not ask). Only editors see the Add expense button and can open
@@ -853,8 +853,8 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
 - The whole file is checked first, row by row, with the same input schemas as the forms. One bad row stops the import
   and nothing is saved; the dialog lists the first ten with sheet and row number. The demo skipped or half-imported.
 - Replace only clears the kinds of sheet the file brings (expenses, event cost sheets, prepaid, give-aways); the demo
-  overwrote all four even when the file had one. New lines go in before the old ones are removed, so a failure leaves
-  the old data (the new lines are taken out again). Vendors, event details and categories are never cleared.
+  overwrote all four even when the file had one. The database function `import_marketing` writes the whole file in one
+  transaction, so a failure leaves every table as it was. Vendors, events and categories are never cleared.
 - Names the file uses that the app lacks are added: category (at the end of the list), vendor (company), event (name
   only). A blank category becomes "Others". An unknown payment method becomes "Others"; an unknown currency "Others".
 - A prepaid line with both a top-up and a used amount is refused (the demo made it a top-up). Event and give-away lines
@@ -872,3 +872,46 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
   name follows. `pnpm catch-up` moves an old `origin` to the new address silently (`scripts/agent/move-remote.mjs`).
   The Vercel project, its status context and the address `gq-projects-crm.vercel.app` are unchanged, as is her
   folder `GQ/gq-projects-crm`.
+
+## Loop 20-claims-marketing-samples-fixes, decided 2026-12-24
+
+### Fixes (audit A5, A6, A12, A16)
+- A5: `save_marketing_categories` saves the whole list in one transaction. The unique index on `lower(name)` is an
+  expression index and cannot be deferred, so renamed rows move out of the way first and names can swap or rotate.
+  Reordering the two API calls was rejected.
+- A6: `import_marketing` applies the whole Excel import, replace deletes included, in one transaction. Parsing and
+  validation stay in TypeScript. Categories and vendors are matched by name inside the function, so one added by someone
+  else during the import does not fail it. More clean-up code after a failure was rejected.
+- A12: `guard_custom_sample_write` takes a transaction advisory lock on every insert, typed codes too, before reading
+  the highest number. It keeps the demo's "highest TS number + 1"; a sequence would drift from hand-typed codes, and
+  a retry in the app was rejected. No automatic test covers the race (the test database has one connection).
+- A16: claim actions show the database's own refusal through `plainRefusal`, moved to `src/lib/supabase`. "This claim
+  is released, so it can't be changed now." stays for a released claim only, and a refused status change asks for a
+  reload instead of naming raw statuses. Refusals a person can see have Chinese and Malay text.
+
+### Parity and example data
+- Parity covered, per screen, one editor, one view-only and one own-records person at 1280 and 390 px, not every role.
+  UI-only drift of at most 3 files was fixed in the loop; the rest goes to `docs/office-parity/drift-after-sweep.md`.
+- The example data has travel claims, marketing records and custom samples, so the screens are not empty on the test
+  copy, and the HR policy example text describes the travel claim.
+
+### Travel claim and reminders
+
+- Amounts, dates and report wording on the travel claim follow the app (RM with two decimals, short month names, BM
+  for a BM person, "not submitted yet" for any report not yet in), not the demo's text.
+- The list is sorted by name, shows each person's role and opens a claim with an Open button; the demo keeps its own
+  people order and taps the row. MD and Accounts see "Overtime to decide" above it.
+- The check sheet is a side sheet titled with name and month, and says "Jany's note (shown to the person)" so the
+  wording translates.
+- The cut-off day is a sentence at the end of the page description. A Site Supervisor's form links to `/overtime`,
+  where overtime claims are keyed.
+- The printed claim form uses the shared A4 letterhead.
+
+### Marketing expense and Custom samples
+
+- Marketing amounts and dates follow the app (tiles and event figures in RM with two decimals, short month names,
+  dates with the year), not the demo's whole ringgit and day-month dates.
+- Marketing views do not repeat the tab name as a panel heading over the expense log and vendors; counts sit by the
+  filters. The vendors sort is a dropdown beside the year picker, not the demo's two buttons.
+- Custom samples says the loan period as its own sentence so the text translates, a new sample's code starts blank
+  (the database numbers it), and Remind uses the app's outline button, not a green one.

@@ -29,6 +29,7 @@ import {
   returnTravelClaim,
   saveTravelClaimCheck,
 } from "./travel-claim-review-actions";
+import { REPORT_STATUS_TEXT } from "./travel-claim-status";
 
 type Step = typeof saveTravelClaimCheck;
 
@@ -49,11 +50,14 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
 export function TravelClaimCheckSheet({
   row,
   monthLabel,
+  periodLabel,
   closeHref,
 }: {
   row: TravelClaimListRow & { claim: NonNullable<TravelClaimListRow["claim"]> };
   /** "Nov 2026". */
   monthLabel: string;
+  /** "26 Oct – 25 Nov 2026". */
+  periodLabel: string;
   closeHref: string;
 }) {
   const t = useT();
@@ -110,8 +114,9 @@ export function TravelClaimCheckSheet({
             {row.name} · {monthLabel}
           </SheetTitle>
           <SheetDescription>
+            {periodLabel}
             {claim.submittedOn &&
-              `${t("Submitted")} ${formatDate(claim.submittedOn)}`}
+              ` · ${t("Submitted")} ${formatDate(claim.submittedOn)}`}
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-6">
@@ -212,6 +217,8 @@ export function TravelClaimCheckSheet({
           {row.filesReport && !released && (
             <ClaimBanner tone={row.reportIsIn ? "info" : "warn"}>
               {t("Monthly report")} {monthLabel}:{" "}
+              <b>{t(REPORT_STATUS_TEXT[row.report ?? "draft"])}</b>
+              {" – "}
               {row.reportIsIn
                 ? t("can release")
                 : t("hold the claim until it is submitted")}

@@ -31,8 +31,6 @@ export const bmMarketing: Dictionary = {
   "Edit expense": "Sunting perbelanjaan",
   Event: "Acara",
   Events: "Acara",
-  "Everything the marketing team spends, by category and month.":
-    "Semua perbelanjaan pasukan pemasaran, mengikut kategori dan bulan.",
   "Expense added": "Perbelanjaan ditambah",
   "Expense categories": "Kategori perbelanjaan",
   "Expense deleted.": "Perbelanjaan dipadam.",
@@ -221,7 +219,6 @@ export const bmMarketing: Dictionary = {
   "Summary by cost group": "Ringkasan mengikut kumpulan kos",
   Group: "Kumpulan",
   "All cost items": "Semua item kos",
-  Subtotal: "Jumlah kecil",
   "(no description)": "(tiada keterangan)",
   "Foreign amt": "Amaun asing",
   Rate: "Kadar",
@@ -368,4 +365,9 @@ export const bmMarketing: Dictionary = {
   and: "dan",
   more: "lagi",
   row: "baris",
+  "One line per invoice / payment. The dashboard adds up by category and month automatically.":
+    "Satu baris bagi setiap invois / bayaran. Papan pemuka menjumlahkan mengikut kategori dan bulan secara automatik.",
+  "Tap a line to edit": "Ketik satu baris untuk mengedit",
+  "Companies on your invoices are added automatically. Tap a name to add contact details or see their invoices. When you pay a part-timer, key it in the Expense log with their name as the vendor.":
+    "Syarikat pada invois anda ditambah secara automatik. Ketik nama untuk menambah butiran hubungan atau melihat invois mereka. Apabila membayar pekerja sambilan, rekodkan dalam log perbelanjaan dengan nama mereka sebagai vendor.",
 };
