@@ -7,6 +7,7 @@ import { logServerError } from "@/lib/log-server-error";
 import { createReadLink } from "@/lib/storage/signed-url";
 import { createUploadTarget, type UploadTarget } from "@/lib/storage/upload";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { plainRefusal } from "@/lib/supabase/plain-refusal";
 import { createClient } from "@/lib/supabase/server";
 import {
   canBorrowCustomSample,
@@ -14,12 +15,7 @@ import {
   keepsCustomSamples,
 } from "./custom-sample-access";
 import { borrowSampleSchema, recordSampleSchema } from "./custom-sample-input";
-import {
-  NOT_FOUND,
-  plainRefusal,
-  sampleId,
-  TRY_AGAIN,
-} from "./custom-sample-refusal";
+import { NOT_FOUND, sampleId, TRY_AGAIN } from "./custom-sample-refusal";
 
 export type CustomSampleResult = { error: string | null };
 export type BorrowResult = { error: string } | { error: null; dueOn: string };

@@ -198,8 +198,33 @@ describe("travel claim check and release", () => {
       error: { code: "42501", message: "Monthly report not submitted yet." },
     });
     expect(await releaseTravelClaim(CLAIM, form({}))).toEqual({
-      error: "Monthly report not submitted yet",
+      error: "Monthly report not submitted yet.",
     });
+  });
+
+  it("words a bare policy refusal as not allowed", async () => {
+    givenClaim("submitted", {
+      error: {
+        code: "42501",
+        message:
+          'new row violates row-level security policy for table "travel_claims"',
+      },
+    });
+    expect((await releaseTravelClaim(CLAIM, form({}))).error).toMatch(
+      /Only HR & Accounts or the MD/,
+    );
+  });
+
+  it("does not show a refused step's raw status words", async () => {
+    givenClaim("submitted", {
+      error: {
+        code: "42501",
+        message: "A claim cannot go from draft to released here.",
+      },
+    });
+    expect((await releaseTravelClaim(CLAIM, form({}))).error).toMatch(
+      /no longer waiting/,
+    );
   });
 
   it("a released or returned claim cannot be checked again", async () => {

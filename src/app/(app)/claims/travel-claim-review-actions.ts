@@ -8,6 +8,7 @@ import { optionalText, textField } from "@/lib/form/form-fields";
 import { todayMyt } from "@/lib/format/date";
 import { toCents } from "@/lib/format/money";
 import { logServerError } from "@/lib/log-server-error";
+import { plainRefusal } from "@/lib/supabase/plain-refusal";
 import { createClient } from "@/lib/supabase/server";
 import { optionalAmount, travelClaimTotal } from "./travel-claim-input";
 
@@ -18,7 +19,6 @@ const NOT_ALLOWED =
 const NOT_FOUND = "Could not find that claim. Reload the page.";
 const MOVED_ON =
   "This claim is no longer waiting to be checked. Reload the page.";
-const NO_REPORT = "Monthly report not submitted yet";
 const TRY_AGAIN = "Could not save. Try again.";
 
 const CheckInput = z.object({
@@ -108,11 +108,12 @@ async function checkClaim(
     .select("id");
   if (saved.error) {
     if (saved.error.code === "42501") {
-      return {
-        error: saved.error.message.includes(NO_REPORT)
-          ? NO_REPORT
-          : NOT_ALLOWED,
-      };
+      const plain = plainRefusal(saved.error);
+      // This one names raw statuses, so it is not shown as written.
+      if (plain?.startsWith("A claim cannot go from ")) {
+        return { error: MOVED_ON };
+      }
+      return { error: plain ?? NOT_ALLOWED };
     }
     logServerError("Could not check the travel claim", saved.error, {
       profileId: me.id,

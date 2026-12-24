@@ -65,11 +65,15 @@ function givenClaim(
   {
     insertError = null,
     afterInsert = claimIn(existing),
+    updateError = null,
     updatedRows = [{ id: CLAIM }],
+    afterUpdate = claimIn(existing),
   }: {
-    insertError?: { code: string } | null;
+    insertError?: { code: string; message?: string } | null;
     afterInsert?: Lookup;
+    updateError?: { code: string; message: string } | null;
     updatedRows?: { id: string }[];
+    afterUpdate?: Lookup;
   } = {},
 ) {
   const client = {
@@ -84,8 +88,10 @@ function givenClaim(
               filters[column] = value;
               return chain;
             },
-            maybeSingle: async () =>
-              calls.inserts.length > 0 ? afterInsert : claimIn(existing),
+            maybeSingle: async () => {
+              if (calls.updates.length > 0) return afterUpdate;
+              return calls.inserts.length > 0 ? afterInsert : claimIn(existing);
+            },
           };
           return chain;
         },
@@ -97,7 +103,9 @@ function givenClaim(
           eq: (_column: string, id: unknown) => ({
             select: async () => {
               calls.updates.push({ row, id });
-              return { data: updatedRows, error: null };
+              return updateError
+                ? { data: null, error: updateError }
+                : { data: updatedRows, error: null };
             },
           }),
         }),
@@ -113,6 +121,13 @@ const form = (fields: Record<string, string>) => {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) data.append(key, value);
   return data;
+};
+
+const RELEASED = "This claim is released, so it can't be changed now.";
+const POLICY = {
+  code: "42501",
+  message:
+    'new row violates row-level security policy for table "travel_claims"',
 };
 
 const nov = {
@@ -223,6 +238,49 @@ describe("submitTravelClaim", () => {
       context: { profileId: MEI, recordId: CLAIM },
       error: { message: "The update changed no rows" },
     });
+  });
+
+  it("shows the database's own refusal as it is written", async () => {
+    const error = {
+      code: "42501",
+      message: "Only Site Supervisors claim overtime.",
+    };
+    givenClaim(null, { insertError: error });
+    expect(await submitTravelClaim(form(nov))).toEqual({
+      error: error.message,
+    });
+    calls.inserts = [];
+    givenClaim("draft", { updateError: error });
+    expect(await submitTravelClaim(form(nov))).toEqual({
+      error: error.message,
+    });
+  });
+
+  it("words a bare policy refusal for what was being done", async () => {
+    givenClaim(null, { insertError: POLICY });
+    expect(await submitTravelClaim(form(nov))).toEqual({
+      error: "Your role does not file a travel claim.",
+    });
+    calls.inserts = [];
+    givenClaim("submitted", { updateError: POLICY });
+    expect(await submitTravelClaim(form(nov))).toEqual({ error: RELEASED });
+  });
+
+  it("says released when the claim was released during the save", async () => {
+    givenClaim("submitted", {
+      updatedRows: [],
+      afterUpdate: claimIn("released"),
+    });
+    expect(await submitTravelClaim(form(nov))).toEqual({ error: RELEASED });
+
+    calls.updates = [];
+    givenClaim("submitted", {
+      updateError: {
+        code: "42501",
+        message: "A released claim cannot be changed.",
+      },
+    });
+    expect(await submitTravelClaim(form(nov))).toEqual({ error: RELEASED });
   });
 
   it("refuses a released claim", async () => {
