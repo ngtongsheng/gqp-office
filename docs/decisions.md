@@ -872,3 +872,15 @@ Goal: Vicky opens Claude and the laptop brings itself up to date; Google sign-in
   name follows. `pnpm catch-up` moves an old `origin` to the new address silently (`scripts/agent/move-remote.mjs`).
   The Vercel project, its status context and the address `gq-projects-crm.vercel.app` are unchanged, as is her
   folder `GQ/gq-projects-crm`.
+
+## Loop 20-claims-marketing-samples-fixes (parity: travel claim and reminders)
+
+- Amounts, dates and report wording on the travel claim follow the app (RM with two decimals, short month names, BM
+  for a BM person, "not submitted yet" for any report not yet in), not the demo's text.
+- The list is sorted by name, shows each person's role and opens a claim with an Open button; the demo keeps its own
+  people order and taps the row. MD and Accounts see "Overtime to decide" above it.
+- The check sheet is a side sheet titled with name and month, and says "Jany's note (shown to the person)" so the
+  wording translates.
+- The cut-off day is a sentence at the end of the page description. A Site Supervisor's form links to `/overtime`,
+  where overtime claims are keyed.
+- The printed claim form uses the shared A4 letterhead.
