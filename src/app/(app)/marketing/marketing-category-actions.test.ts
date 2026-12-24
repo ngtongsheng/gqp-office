@@ -35,42 +35,24 @@ const profile = (jobRole: Profile["jobRole"]): Profile => ({
   language: "en",
 });
 
-const calls: string[] = [];
-let upserted: unknown;
+const rpc = vi.fn();
 
-/** A database holding categories A and B; `deleteError` is what removing a category answers. */
-function givenDatabase(deleteError: { code: string } | null = null) {
-  const client = {
-    from: () => ({
-      select: async () => ({ data: [{ id: A }, { id: B }], error: null }),
-      delete: () => ({
-        in: async (_column: string, ids: string[]) => {
-          calls.push(`delete ${ids.join()}`);
-          return { error: deleteError };
-        },
-      }),
-      upsert: async (rows: unknown) => {
-        calls.push("upsert");
-        upserted = rows;
-        return { error: null };
-      },
-    }),
-  };
-  vi.mocked(createClient).mockResolvedValue(
-    client as unknown as Awaited<ReturnType<typeof createClient>>,
-  );
+/** A database whose save function answers `error`. */
+function givenDatabase(error: { code: string } | null = null) {
+  rpc.mockResolvedValue({ error });
+  vi.mocked(createClient).mockResolvedValue({ rpc } as unknown as Awaited<
+    ReturnType<typeof createClient>
+  >);
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
-  calls.length = 0;
-  upserted = undefined;
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.mocked(getCurrentProfile).mockResolvedValue(profile("support"));
 });
 
 describe("saveMarketingCategories", () => {
-  it("numbers the list in the order it comes and deletes what is missing before saving", async () => {
+  it("saves the whole list, in the order it comes, in one call", async () => {
     givenDatabase();
     expect(
       await saveMarketingCategories([
@@ -78,19 +60,29 @@ describe("saveMarketingCategories", () => {
         { id: A, name: "Folder" },
       ]),
     ).toEqual({ error: null });
-    expect(calls).toEqual([`delete ${B}`, "upsert"]);
-    expect(upserted).toEqual([
-      { id: C, name: "New category", sort_order: 1 },
-      { id: A, name: "Folder", sort_order: 2 },
+    expect(rpc.mock.calls).toEqual([
+      [
+        "save_marketing_categories",
+        {
+          categories: [
+            { id: C, name: "New category" },
+            { id: A, name: "Folder" },
+          ],
+        },
+      ],
     ]);
   });
 
-  it("saves nothing when a delete is refused because expenses use the category", async () => {
-    givenDatabase({ code: "23503" });
+  it.each([
+    ["23503", /still use/],
+    ["23505", /same name/],
+    ["42501", /not change it/],
+    ["08006", /Try again/],
+  ])("explains a save the database refuses with %s", async (code, message) => {
+    givenDatabase({ code });
     expect(
       (await saveMarketingCategories([{ id: A, name: "Folder" }])).error,
-    ).toMatch(/still use/);
-    expect(calls).toEqual([`delete ${B}`]);
+    ).toMatch(message);
   });
 
   it("refuses an empty name and names that differ only in capitals", async () => {
@@ -106,7 +98,7 @@ describe("saveMarketingCategories", () => {
         ])
       ).error,
     ).toBe("Two categories have the same name.");
-    expect(calls).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("refuses HR & Accounts", async () => {
@@ -115,6 +107,6 @@ describe("saveMarketingCategories", () => {
     expect(
       (await saveMarketingCategories([{ id: A, name: "Folder" }])).error,
     ).toBe("You can look at this page but not change it.");
-    expect(calls).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
   });
 });
