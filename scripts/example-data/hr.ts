@@ -288,7 +288,7 @@ export function buildHr({ people, today }: BuildContext): ExampleTable[] {
     {
       key: "monthly-report",
       starts_on: "2026-11-12",
-      rule: "Monthly report: submit to Vicky by the 1st Monday of the next month. Monthly claim (commission + travel + OT): cut-off 25th – submit in the system to Jany, print the claim form, sign and attach the original receipts (R1, R2…). Explanations or appeals go in the note on the claim. All claims go to Jany. Jany checks and records any change (original claim vs final approved amount); the claim is approved by Jany or Vicky (Jany can pass it to Vicky). Site supervisor OT / replacement leave is approved by Eddie, Vicky or Jany.",
+      rule: "Monthly report: submit to Vicky by the 1st Monday of the next month. Monthly travel claim: petrol, parking and toll, outstation allowance, hotel and others bought for the company; cut-off 25th. Submit it in the system to Jany, print the claim form and attach the receipts. Explanations go in the remark on the claim. Jany records any change to the amount and releases the claim once the monthly report is in. Commission is claimed separately on the Commission page. Site supervisor OT / replacement leave is approved by Eddie, Vicky or Jany.",
     },
     {
       key: "leave-days",

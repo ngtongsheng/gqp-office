@@ -11,7 +11,14 @@ const people = Object.fromEntries(
   TEST_USERS.map((u) => [u.key, exampleId("profiles", u.key)]),
 ) as People;
 const profileIds = new Set(Object.values(people));
-const context = { people, today: "2026-11-02" };
+const marketingCategories = {
+  "Full Piece Sample": exampleId("marketing_categories", "sample"),
+  "Printing & Stationery": exampleId("marketing_categories", "print"),
+  "Digital Marketing": exampleId("marketing_categories", "digital"),
+  "Logistics & Courier": exampleId("marketing_categories", "courier"),
+  "Events & Exhibitions": exampleId("marketing_categories", "events"),
+};
+const context = { people, today: "2026-11-02", marketingCategories };
 const data = buildExampleData(context);
 
 const table = (name: string): ExampleTable => {
@@ -64,6 +71,10 @@ const PROFILE_COLUMNS = [
   "photos_saved_by",
   "done_by",
   "created_by",
+  "released_by",
+  "recorded_by",
+  "given_by",
+  "lent_by",
 ];
 
 describe("example data", () => {
@@ -110,6 +121,11 @@ describe("example data", () => {
           // The grades are filled by the migration, not by the example data.
           if (parent === "sales_grades") {
             expect(GRADES).toContain(value);
+            continue;
+          }
+          // So are the marketing categories; the seed looks their ids up by name.
+          if (parent === "marketing_categories") {
+            expect(Object.values(marketingCategories)).toContain(value);
             continue;
           }
           expect(ids?.has(value), `${spec.table}.${column}`).toBe(true);
@@ -551,6 +567,28 @@ describe("HR sample data", () => {
       expect((item.contact_id === null) !== (item.project_id === null)).toBe(
         true,
       );
+    }
+  });
+});
+
+describe("travel claims", () => {
+  const claimsOn = (today: string) =>
+    buildExampleData({ ...context, today }).tables.find(
+      (t) => t.table === "travel_claims",
+    )?.rows ?? [];
+
+  it("keeps the draft in the claim month still open, over the cut-off too", () => {
+    const draft = (today: string) =>
+      claimsOn(today).find((c) => c.status === "draft")?.month;
+    expect(draft("2026-11-25")).toBe("2026-11-01");
+    expect(draft("2026-11-26")).toBe("2026-12-01");
+    expect(draft("2026-12-31")).toBe("2027-01-01");
+  });
+
+  it("gives a person one claim a month", () => {
+    for (const today of ["2026-11-02", "2026-11-28"]) {
+      const keys = claimsOn(today).map((c) => `${c.profile_id}:${c.month}`);
+      expect(new Set(keys).size).toBe(keys.length);
     }
   });
 });
