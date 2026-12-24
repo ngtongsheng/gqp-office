@@ -109,6 +109,8 @@ describe("recording samples", () => {
     const first = await record();
     const second = await record();
     expect([first.code, second.code]).toEqual(["TS-001", "TS-002"]);
+    await record("designer", { code: "TS-007" });
+    expect((await record()).code).toBe("TS-008");
     await record("designer", { code: "TS-010" });
     expect((await record()).code).toBe("TS-011");
   });
