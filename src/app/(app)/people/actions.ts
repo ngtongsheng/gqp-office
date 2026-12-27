@@ -10,6 +10,7 @@ import {
   createAdminClient,
 } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { changePersonEmail } from "./change-email";
 import { handOverWork } from "./hand-over-work";
 import { buildInvite, type Invite } from "./invite-message";
 import { saveYearlyTarget } from "./save-yearly-target";
@@ -157,6 +158,8 @@ export type PersonSettingsResult = { error: string | null };
 
 // Fields whose own message says what to fix; the rest are picked from a list.
 const SPECIFIC_MESSAGE_FIELDS = new Set([
+  "fullName",
+  "email",
   "targetYear",
   "salesTarget",
   "visitTarget",
@@ -175,6 +178,8 @@ export async function updatePersonSettings(
 
   const parsed = personSettingsSchema.safeParse({
     userId: formData.get("userId"),
+    fullName: textField(formData, "fullName"),
+    email: textField(formData, "email"),
     jobRole: formData.get("jobRole"),
     arrangesStock: formData.get("arrangesStock"),
     sells: formData.get("sells"),
@@ -204,6 +209,7 @@ export async function updatePersonSettings(
   }
   const {
     userId,
+    email,
     targetYear,
     salesTarget,
     visitTarget,
@@ -222,6 +228,7 @@ export async function updatePersonSettings(
   const { data: updated, error } = await supabase
     .from("profiles")
     .update({
+      full_name: person.fullName,
       job_role: person.jobRole,
       arranges_stock: person.arrangesStock,
       sells: person.sells,
@@ -249,6 +256,14 @@ export async function updatePersonSettings(
   }
   if (updated.length === 0) {
     return { error: "Could not save their settings. Try again." };
+  }
+
+  if (email !== null) {
+    const emailError = await changePersonEmail(userId, email);
+    if (emailError) {
+      revalidatePath("/people");
+      return { error: `Their other settings were saved. ${emailError}` };
+    }
   }
 
   // Targets go to the per-year table; profiles.yearly_target follows by itself.

@@ -41,13 +41,17 @@ const personFields = {
   language: Language,
 };
 
+const fullNameSchema = z.string().trim().min(1, "Enter their name.").max(100);
+
+const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Enter a valid email address."));
+
 export const addPersonSchema = z.object({
-  fullName: z.string().trim().min(1, "Enter their name.").max(100),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .pipe(z.email("Enter a valid email address.")),
+  fullName: fullNameSchema,
+  email: emailSchema,
   role: roleSchema,
   // The database default for a new person.
   jobRole: JobRole.default("sales"),
@@ -94,6 +98,11 @@ const targetYearSchema = z
 export const personSettingsSchema = z
   .object({
     userId: z.uuid(),
+    fullName: fullNameSchema,
+    // Missing or blank when it can't be changed (already signed in, or no service key); then it stays.
+    email: z
+      .union([z.literal(""), emailSchema])
+      .transform((value) => (value === "" ? null : value)),
     jobRole: JobRole,
     arrangesStock: checkbox,
     sells: checkbox,
