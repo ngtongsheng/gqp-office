@@ -440,6 +440,7 @@ describe("updatePersonSettings", () => {
       arranges_stock: true,
       sells: true,
       sees_margin: false,
+      takes_reports: false,
       commission_mode: "flat_pass_down",
       whatsapp: "60123456789",
       title: "Site Supervisor · Klang Valley",

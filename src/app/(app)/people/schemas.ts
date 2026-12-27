@@ -107,6 +107,7 @@ export const personSettingsSchema = z
     arrangesStock: checkbox,
     sells: checkbox,
     seesMargin: checkbox,
+    takesReports: checkbox,
     commissionMode: CommissionMode,
     targetYear: targetYearSchema,
     salesTarget: salesTargetSchema,

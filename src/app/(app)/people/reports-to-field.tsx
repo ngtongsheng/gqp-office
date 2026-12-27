@@ -2,9 +2,14 @@ import { OptionalSelect } from "@/app/(app)/mofs/mof-form-fields";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { canReportTo, type JobRole, JobRoleLabel } from "@/lib/auth/job-role";
 
-export type ReportingLead = { id: string; name: string; jobRole: JobRole };
+export type ReportingLead = {
+  id: string;
+  name: string;
+  jobRole: JobRole;
+  takesReports: boolean;
+};
 
-/** "Reports to", offering the directors and Purchasing, the MD included. */
+/** "Reports to", offering only the people someone can report to. */
 export function ReportsToField({
   jobRole,
   leads,
@@ -14,12 +19,10 @@ export function ReportsToField({
   leads: ReportingLead[];
   defaultValue: string;
 }) {
-  const options = leads
-    .filter((lead) => canReportTo(lead.jobRole))
-    .map((lead) => ({
-      id: lead.id,
-      name: `${lead.name} · ${JobRoleLabel[lead.jobRole]}`,
-    }));
+  const options = leads.filter(canReportTo).map((lead) => ({
+    id: lead.id,
+    name: `${lead.name} · ${JobRoleLabel[lead.jobRole]}`,
+  }));
   return (
     <Field>
       <FieldLabel htmlFor="reportsTo">Reports to</FieldLabel>
