@@ -16,6 +16,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { salesTeams } from "@/lib/domain/sales-teams";
 import { formatDate, todayMyt } from "@/lib/format/date";
 import { Language } from "@/lib/i18n/dictionary";
+import { requestOrigin } from "@/lib/request-origin";
 import {
   ADMIN_UNAVAILABLE_MESSAGE,
   createAdminClient,
@@ -31,6 +32,7 @@ import { RoleAccess } from "./role-access";
 import { RoleSelect } from "./role-select";
 import { SalesTeamsPanel } from "./sales-teams-panel";
 import { roleSchema } from "./schemas";
+import { SendInviteButton } from "./send-invite-button";
 import { ViewAsButton } from "./view-as-button";
 
 export const metadata: Metadata = { title: "People" };
@@ -54,6 +56,7 @@ async function accountsById(): Promise<Map<string, Account> | null> {
 export default async function PeoplePage() {
   const me = await requireRole("admin");
   const supabase = await createClient();
+  const signInLink = `${await requestOrigin()}/sign-in`;
   const year = Number(todayMyt().slice(0, 4));
   // Only the MD, directors and HR & Accounts set targets (row-level security); only the MD and
   // HR & Accounts read grades, so only they see a grade default.
@@ -236,7 +239,17 @@ export default async function PeoplePage() {
                   <ViewAsButton userId={row.id} name={row.name} />
                 )}
                 {row.settings.email !== null && !row.settings.hasSignedIn && (
-                  <DeletePersonButton userId={row.id} name={row.name} />
+                  <>
+                    {row.settings.active && (
+                      <SendInviteButton
+                        name={row.name}
+                        email={row.settings.email}
+                        link={signInLink}
+                        mobile={row.settings.whatsapp}
+                      />
+                    )}
+                    <DeletePersonButton userId={row.id} name={row.name} />
+                  </>
                 )}
               </div>
             ),
