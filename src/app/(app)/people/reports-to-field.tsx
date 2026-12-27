@@ -4,7 +4,7 @@ import { canReportTo, type JobRole, JobRoleLabel } from "@/lib/auth/job-role";
 
 export type ReportingLead = { id: string; name: string; jobRole: JobRole };
 
-/** "Reports to", offering only the people someone in this job role may report to. */
+/** "Reports to", offering the directors and Purchasing, the MD included. */
 export function ReportsToField({
   jobRole,
   leads,
@@ -15,7 +15,7 @@ export function ReportsToField({
   defaultValue: string;
 }) {
   const options = leads
-    .filter((lead) => canReportTo(jobRole, lead.jobRole))
+    .filter((lead) => canReportTo(lead.jobRole))
     .map((lead) => ({
       id: lead.id,
       name: `${lead.name} · ${JobRoleLabel[lead.jobRole]}`,

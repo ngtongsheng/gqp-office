@@ -163,24 +163,13 @@ describe("samples", () => {
 });
 
 describe("reporting lines", () => {
-  const whoMayReportTo = (lead: JobRole) =>
-    JobRole.options.filter((person) => canReportTo(person, lead));
-
-  it("lets only the Sales and Marketing Directors report to the MD", () => {
-    expect(whoMayReportTo("md")).toEqual(["director", "bd"]);
-  });
-
-  it("lets non-sales staff report to Purchasing", () => {
-    for (const person of ["ssup", "support", "accounts", "site"] as const) {
-      expect(canReportTo(person, "support")).toBe(true);
-    }
-    for (const person of ["md", "director", "bd", "sales"] as const) {
-      expect(canReportTo(person, "support")).toBe(false);
-    }
-  });
-
-  it("offers nobody else as a lead", () => {
-    expect(whoMayReportTo("site")).toEqual([]);
+  it("offers the MD, both directors and Purchasing as leads, and nobody else", () => {
+    expect(JobRole.options.filter(canReportTo)).toEqual([
+      "md",
+      "director",
+      "bd",
+      "support",
+    ]);
   });
 });
 
