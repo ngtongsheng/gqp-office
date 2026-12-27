@@ -23,6 +23,7 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { refreshYearlyTargets } from "@/lib/yearly-targets";
 import { AddPersonDialog } from "./add-person-dialog";
+import { DeletePersonButton } from "./delete-person-button";
 import { handoversOf, loadHandoverItems } from "./handover-data";
 import { loadGradeTargets, loadYearlyTargets } from "./people-targets-data";
 import { PersonSettingsDialog } from "./person-settings-dialog";
@@ -175,7 +176,6 @@ export default async function PeoplePage() {
           />
         }
       />
-      <SalesTeamsPanel teams={teams} year={year} />
       <DataTable
         rows={rows}
         getRowKey={(row) => row.id}
@@ -184,12 +184,16 @@ export default async function PeoplePage() {
           {
             key: "name",
             header: "Name",
-            cell: (row) => row.name ?? "–",
-          },
-          {
-            key: "email",
-            header: "Email",
-            cell: (row) => row.email ?? "–",
+            cell: (row) => (
+              <div className="flex flex-col">
+                <span className="font-medium">{row.name ?? "–"}</span>
+                {row.email && (
+                  <span className="text-xs break-all text-muted-foreground">
+                    {row.email}
+                  </span>
+                )}
+              </div>
+            ),
           },
           {
             key: "role",
@@ -214,13 +218,14 @@ export default async function PeoplePage() {
             key: "joined",
             header: "Joined",
             numeric: true,
+            className: "max-2xl:hidden",
             cell: (row) => row.joined,
           },
           {
             key: "settings",
             header: "Settings",
             cell: (row) => (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex gap-2">
                 <PersonSettingsDialog
                   person={row.settings}
                   leads={leads}
@@ -230,11 +235,15 @@ export default async function PeoplePage() {
                 {me.jobRole === "md" && row.id !== me.id && (
                   <ViewAsButton userId={row.id} name={row.name} />
                 )}
+                {row.settings.email !== null && !row.settings.hasSignedIn && (
+                  <DeletePersonButton userId={row.id} name={row.name} />
+                )}
               </div>
             ),
           },
         ]}
       />
+      <SalesTeamsPanel teams={teams} year={year} />
       {me.jobRole === "md" && (
         <RoleAccess
           overrides={await loadAccessOverrides()}

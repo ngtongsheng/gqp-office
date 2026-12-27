@@ -169,7 +169,7 @@ describe("who a person reports to", () => {
     );
   };
 
-  it.each(["director", "bd"] as const)(
+  it.each(["md", "director", "bd", "support"] as const)(
     "a salesperson can report to %s",
     async (lead) => {
       await setReportsTo(lead);
@@ -182,7 +182,7 @@ describe("who a person reports to", () => {
     },
   );
 
-  it.each(["md", "support", "sales"] as const)(
+  it.each(["accounts", "sales"] as const)(
     "refuses %s as a salesperson's team lead",
     async (lead) => {
       await expect(setReportsTo(lead)).rejects.toThrow(

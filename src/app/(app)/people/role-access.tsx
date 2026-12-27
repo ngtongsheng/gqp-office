@@ -32,6 +32,13 @@ const COLUMNS: readonly { key: EditableRole; label: string }[] = [
   { key: "bd", label: "Marketing Director" },
 ];
 
+// Narrow columns with wrapping headings, so as many roles as possible fit on a laptop screen.
+const ROLE_COLUMN_CLASS =
+  "min-w-18 px-1 py-1 align-middle text-[11px] leading-tight tracking-normal whitespace-normal normal-case";
+// Stays in place when the roles scroll sideways.
+const PAGE_COLUMN_CLASS =
+  "sticky left-0 z-10 min-w-36 bg-card px-3 py-1 text-[13px] whitespace-normal";
+
 type RoleAccessProps = {
   overrides: AccessOverrides;
   /** Names of the active people in each role, shown under the role. */
@@ -41,6 +48,10 @@ type RoleAccessProps = {
 /** "What each role can see": the MD ticks a page to show it to a role, unticks to hide it. */
 export function RoleAccess({ overrides, people }: RoleAccessProps) {
   const [pending, startTransition] = useTransition();
+  // Marketing Director is retired; its column stays only while someone still has that role.
+  const columns = COLUMNS.filter(
+    (column) => column.key !== "bd" || people.bd?.length,
+  );
 
   function run(action: () => Promise<{ error: string | null }>, done: string) {
     startTransition(async () => {
@@ -56,7 +67,7 @@ export function RoleAccess({ overrides, people }: RoleAccessProps) {
     const role = COLUMNS.find((column) => column.key === roleKey)?.label;
     return (
       <span
-        className={cn("inline-flex rounded-md p-1.5", changed && "bg-warn-bg")}
+        className={cn("inline-flex rounded-md p-1", changed && "bg-warn-bg")}
       >
         <Checkbox
           checked={allowed}
@@ -97,13 +108,22 @@ export function RoleAccess({ overrides, people }: RoleAccessProps) {
           rows={[...MATRIX_ROWS]}
           getRowKey={(row) => row.key}
           columns={[
-            { key: "page", header: "Page", cell: (row) => row.label },
-            ...COLUMNS.map((column) => ({
+            {
+              key: "page",
+              header: "Page",
+              className: PAGE_COLUMN_CLASS,
+              cell: (row) => row.label,
+            },
+            ...columns.map((column) => ({
               key: column.key,
+              className: ROLE_COLUMN_CLASS,
               header: (
-                <span className="flex flex-col items-center gap-0.5 normal-case">
+                <span
+                  className="flex flex-col items-center gap-0.5 py-1 text-center"
+                  title={people[column.key]?.join(", ")}
+                >
                   <span>{column.label}</span>
-                  <span className="font-normal tracking-normal">
+                  <span className="line-clamp-2 font-normal">
                     {people[column.key]?.join(", ") || "nobody yet"}
                   </span>
                 </span>
@@ -116,7 +136,10 @@ export function RoleAccess({ overrides, people }: RoleAccessProps) {
             })),
             {
               key: "md",
-              header: "Managing Director",
+              header: (
+                <span className="block text-center">Managing Director</span>
+              ),
+              className: ROLE_COLUMN_CLASS,
               cell: () => (
                 <span className="block text-center text-muted-foreground">
                   Always

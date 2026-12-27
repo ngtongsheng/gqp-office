@@ -67,10 +67,8 @@ describe("reporting to Purchasing", () => {
     ]);
   });
 
-  it("refuses a salesperson reporting to Purchasing", async () => {
-    await expect(reportTo("sales", "support")).rejects.toThrow(
-      /cannot report to/,
-    );
+  it("lets a salesperson report to Purchasing", async () => {
+    await expect(reportTo("sales", "support")).resolves.toEqual([]);
   });
 
   it("lets a Marketing Director report to the MD", async () => {
