@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { type Option, OptionalSelect } from "@/app/(app)/mofs/mof-form-fields";
+import { DeleteConfirm } from "@/components/app/delete-confirm";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -38,6 +39,7 @@ import { formatMobile } from "@/lib/domain/mobile";
 import { submitKeepingValues } from "@/lib/form/submit-keeping-values";
 import { Language, LanguageLabel } from "@/lib/i18n/dictionary";
 import { updatePersonSettings } from "./actions";
+import { deletePerson } from "./delete-person-actions";
 import type { HandoverEntry } from "./handover-data";
 import { HandoverList } from "./handover-list";
 import {
@@ -49,6 +51,9 @@ import { type ReportingLead, ReportsToField } from "./reports-to-field";
 export type PersonSettings = {
   userId: string;
   name: string | null;
+  /** Null on a laptop without the service key, where emails can't be read. */
+  email: string | null;
+  hasSignedIn: boolean;
   jobRole: JobRole;
   arrangesStock: boolean;
   sells: boolean;
@@ -85,6 +90,20 @@ export function PersonSettingsDialog({
   const [pending, startTransition] = useTransition();
   const [jobRole, setJobRole] = useState<JobRole>(person.jobRole);
 
+  const [asking, setAsking] = useState(false);
+
+  function remove() {
+    startTransition(async () => {
+      const result = await deletePerson(person.userId);
+      if (result.error) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success("Person deleted.");
+      setOpen(false);
+    });
+  }
+
   function save(formData: FormData) {
     startTransition(async () => {
       const result = await updatePersonSettings(formData);
@@ -114,6 +133,34 @@ export function PersonSettingsDialog({
         <form onSubmit={submitKeepingValues(save)}>
           <input type="hidden" name="userId" value={person.userId} />
           <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="fullName">Name</FieldLabel>
+              <Input
+                id="fullName"
+                name="fullName"
+                required
+                maxLength={100}
+                defaultValue={person.name ?? ""}
+              />
+            </Field>
+            {person.email !== null && (
+              <Field>
+                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  required={!person.hasSignedIn}
+                  disabled={person.hasSignedIn}
+                  defaultValue={person.email}
+                />
+                <FieldDescription>
+                  {person.hasSignedIn
+                    ? "They have already signed in, so their email can't be changed."
+                    : "The Google account they sign in with. Fix it before they first sign in."}
+                </FieldDescription>
+              </Field>
+            )}
             <Field>
               <FieldLabel htmlFor="title">Title</FieldLabel>
               <Input
@@ -235,9 +282,14 @@ export function PersonSettingsDialog({
               )}
             />
             <HandoverList entries={handovers} />
-            <Button type="submit" disabled={pending}>
-              {pending ? "Saving..." : "Save"}
-            </Button>
+            <DeleteConfirm
+              pending={pending}
+              showDelete={person.email !== null && !person.hasSignedIn}
+              question="Delete this person?"
+              asking={asking}
+              onAskingChange={setAsking}
+              onDelete={remove}
+            />
           </FieldGroup>
         </form>
       </DialogContent>

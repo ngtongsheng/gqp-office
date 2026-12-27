@@ -369,6 +369,7 @@ const THIS_YEAR = Number(todayMyt().slice(0, 4));
 
 const validSettings = {
   userId: OTHER_ID,
+  fullName: " Mei Tan ",
   jobRole: "site",
   arrangesStock: "on",
   sells: "on",
@@ -434,6 +435,7 @@ describe("updatePersonSettings", () => {
 
     expect(result).toEqual({ error: null });
     expect(update).toHaveBeenCalledWith({
+      full_name: "Mei Tan",
       job_role: "site",
       arranges_stock: true,
       sells: true,
@@ -448,6 +450,18 @@ describe("updatePersonSettings", () => {
       left_on: null,
       left_reason: null,
     });
+  });
+
+  it("refuses a blank name", async () => {
+    vi.mocked(getCurrentProfile).mockResolvedValue(profile("admin"));
+    const { update } = fakeSettingsClient();
+
+    const result = await updatePersonSettings(
+      personForm({ ...validSettings, fullName: "  " }),
+    );
+
+    expect(result).toEqual({ error: "Enter their name." });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("marks someone as left with the date and reason", async () => {

@@ -34,13 +34,20 @@ import { ViewAsButton } from "./view-as-button";
 
 export const metadata: Metadata = { title: "People" };
 
+type Account = { email: string; hasSignedIn: boolean };
+
 /** Emails live in the auth system, which only the service key can read. */
-async function emailsById(): Promise<Map<string, string> | null> {
+async function accountsById(): Promise<Map<string, Account> | null> {
   const admin = createAdminClient();
   if (!admin) return null;
   const { data, error } = await admin.auth.admin.listUsers({ perPage: 1000 });
   if (error) throw new Error(`Could not load emails: ${error.message}`);
-  return new Map(data.users.map((user) => [user.id, user.email ?? ""]));
+  return new Map(
+    data.users.map((user) => [
+      user.id,
+      { email: user.email ?? "", hasSignedIn: Boolean(user.last_sign_in_at) },
+    ]),
+  );
 }
 
 export default async function PeoplePage() {
@@ -54,7 +61,7 @@ export default async function PeoplePage() {
   await refreshYearlyTargets();
   const [
     { data: profiles, error },
-    emails,
+    accounts,
     ownTargets,
     gradeTargets,
     handoverItems,
@@ -65,7 +72,7 @@ export default async function PeoplePage() {
         "id, full_name, role, job_role, arranges_stock, commission_mode, yearly_target, created_at, title, joined_on, active, left_on, left_reason, reports_to, sells, sees_margin, whatsapp, language",
       )
       .order("created_at"),
-    emailsById(),
+    accountsById(),
     setsTargets ? loadYearlyTargets([year, year + 1]) : null,
     setsTargets && canSeeHr(me.jobRole) ? loadGradeTargets() : null,
     loadHandoverItems(),
@@ -75,11 +82,13 @@ export default async function PeoplePage() {
   const rows = profiles.map((row) => ({
     id: row.id,
     name: row.full_name,
-    email: emails?.get(row.id) ?? null,
+    email: accounts?.get(row.id)?.email ?? null,
     role: roleSchema.parse(row.role),
     settings: {
       userId: row.id,
       name: row.full_name,
+      email: accounts?.get(row.id)?.email ?? null,
+      hasSignedIn: accounts?.get(row.id)?.hasSignedIn ?? false,
       jobRole: JobRole.parse(row.job_role),
       arrangesStock: row.arranges_stock === true,
       sells: row.sells === true,
@@ -155,13 +164,13 @@ export default async function PeoplePage() {
       <PageHeader
         title="People"
         description={
-          emails
+          accounts
             ? undefined
             : "Emails and adding people work on the preview link or the live site."
         }
         actions={
           <AddPersonDialog
-            unavailableMessage={emails ? null : ADMIN_UNAVAILABLE_MESSAGE}
+            unavailableMessage={accounts ? null : ADMIN_UNAVAILABLE_MESSAGE}
             leads={leads}
           />
         }
