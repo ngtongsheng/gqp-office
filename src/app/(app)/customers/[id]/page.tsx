@@ -23,6 +23,7 @@ import {
 } from "../contact-access";
 import { ContactDialog } from "../contact-form";
 import { CustomerHealthBadge } from "../customer-health-badge";
+import { DeleteCustomerButton } from "../delete-customer-button";
 import { RatingBadge } from "../rating-badge";
 import { AccountTypeLabel, CompanyTypeLabel } from "../schemas";
 import { loadCustomerDetail } from "./customer-detail";
@@ -97,25 +98,34 @@ export default async function CustomerPage({
           .filter(Boolean)
           .join(" · ")}
         actions={
-          canEditContact(me.jobRole, ownerIds.includes(me.id)) ? (
-            <ContactDialog
-              contact={{
-                id: customer.id,
-                companyId: customer.company_id,
-                name: customer.name,
-                mobile: formatMobile(customer.mobile),
-                title: customer.title ?? "",
-                accountType: customer.account_type,
-                passedBy: customer.passed_by ?? "",
-                notes: customer.notes ?? "",
-              }}
-              companies={companies}
-              team={team}
-              canSetAccountType={canSetAccountType(me.jobRole)}
-              canRateCompany={canRateCompany(me.jobRole)}
-              canRequestOwnership={false}
-            />
-          ) : undefined
+          <>
+            {canEditContact(me.jobRole, ownerIds.includes(me.id)) ? (
+              <ContactDialog
+                contact={{
+                  id: customer.id,
+                  companyId: customer.company_id,
+                  name: customer.name,
+                  mobile: formatMobile(customer.mobile),
+                  title: customer.title ?? "",
+                  accountType: customer.account_type,
+                  passedBy: customer.passed_by ?? "",
+                  notes: customer.notes ?? "",
+                }}
+                companies={companies}
+                team={team}
+                canSetAccountType={canSetAccountType(me.jobRole)}
+                canRateCompany={canRateCompany(me.jobRole)}
+                canRequestOwnership={false}
+              />
+            ) : undefined}
+            {me.role === "admin" && (
+              <DeleteCustomerButton
+                contactId={customer.id}
+                name={customer.name}
+                goTo="/customers"
+              />
+            )}
+          </>
         }
       />
       <div className="grid gap-4 lg:grid-cols-3">

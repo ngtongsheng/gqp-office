@@ -160,6 +160,7 @@ export default async function CustomersPage({
           closeHref={closeHref}
           canSetAccountType={canSetAccountType(me.jobRole)}
           canRateCompany={canRateCompany(me.jobRole)}
+          canDelete={me.role === "admin"}
         />
       )}
     </div>

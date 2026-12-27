@@ -31,6 +31,7 @@ import type { CompanyDetail } from "./company-detail";
 import { CompanyEditDialog } from "./company-edit-dialog";
 import { ContactDialog } from "./contact-form";
 import { CustomerHealthBadge } from "./customer-health-badge";
+import { DeleteCustomerButton } from "./delete-customer-button";
 import { AccountTypeLabel, CompanyTypeLabel, RatingLabel } from "./schemas";
 
 type CompanySheetProps = {
@@ -41,6 +42,7 @@ type CompanySheetProps = {
   closeHref: string;
   canSetAccountType: boolean;
   canRateCompany: boolean;
+  canDelete: boolean;
 };
 
 const commissionText = (detail: CompanyDetail) => {
@@ -58,6 +60,7 @@ export function CompanySheet({
   closeHref,
   canSetAccountType,
   canRateCompany,
+  canDelete,
 }: CompanySheetProps) {
   const router = useRouter();
   const { company, people, visits } = detail;
@@ -127,6 +130,16 @@ export function CompanySheet({
                     <span className="text-xs text-muted-foreground">
                       {person.ownerNames.join(" + ") || "No owner"}
                     </span>
+                    {canDelete && (
+                      <div>
+                        <DeleteCustomerButton
+                          contactId={person.id}
+                          name={person.name}
+                          // The company goes with its last person.
+                          goTo={people.length === 1 ? closeHref : undefined}
+                        />
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

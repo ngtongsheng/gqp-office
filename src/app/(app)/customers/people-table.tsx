@@ -22,6 +22,7 @@ import { ContactDialog } from "./contact-form";
 import { loadCustomers } from "./customer-data";
 import { type CustomerFilters, filterCustomers } from "./customer-filters";
 import { CustomerHealthBadge } from "./customer-health-badge";
+import { DeleteCustomerButton } from "./delete-customer-button";
 import { RequestOwnershipDialog } from "./ownership/request-ownership-dialog";
 import { RatingBadge } from "./rating-badge";
 import {
@@ -237,6 +238,17 @@ export async function PeopleTable({
               );
             },
           },
+          ...(me.role === "admin"
+            ? [
+                {
+                  key: "delete",
+                  header: "",
+                  cell: (row: (typeof rows)[number]) => (
+                    <DeleteCustomerButton contactId={row.id} name={row.name} />
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </>
