@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { loadAccessOverrides } from "@/lib/auth/access-overrides";
 import {
   CommissionMode,
+  canReportTo,
   canSeeHr,
   isManager,
   JobRole,
@@ -73,7 +74,7 @@ export default async function PeoplePage() {
     supabase
       .from("profiles")
       .select(
-        "id, full_name, role, job_role, arranges_stock, commission_mode, yearly_target, created_at, title, joined_on, active, left_on, left_reason, reports_to, sells, sees_margin, whatsapp, language",
+        "id, full_name, role, job_role, arranges_stock, commission_mode, yearly_target, created_at, title, joined_on, active, left_on, left_reason, reports_to, sells, sees_margin, whatsapp, language, takes_reports",
       )
       .order("created_at"),
     accountsById(),
@@ -114,6 +115,7 @@ export default async function PeoplePage() {
       joinedOn: row.joined_on,
       reportsTo: row.reports_to,
       language: Language.parse(row.language),
+      takesReports: row.takes_reports === true,
       active: row.active === true,
       leftOn: row.left_on,
       leftReason: row.left_reason,
@@ -135,15 +137,12 @@ export default async function PeoplePage() {
 
   // Who someone can report to; the dialogs narrow this by the person's job role.
   const leads = rows
-    .filter(
-      (row) =>
-        row.settings.active &&
-        ["md", "director", "bd", "support"].includes(row.settings.jobRole),
-    )
+    .filter((row) => row.settings.active && canReportTo(row.settings))
     .map((row) => ({
       id: row.id,
       name: row.name ?? "Unnamed",
       jobRole: row.settings.jobRole,
+      takesReports: row.settings.takesReports,
     }));
 
   const recipients = rows

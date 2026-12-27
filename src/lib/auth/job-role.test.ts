@@ -164,12 +164,14 @@ describe("samples", () => {
 
 describe("reporting lines", () => {
   it("offers the MD, both directors and Purchasing as leads, and nobody else", () => {
-    expect(JobRole.options.filter(canReportTo)).toEqual([
-      "md",
-      "director",
-      "bd",
-      "support",
-    ]);
+    const leads = JobRole.options.filter((jobRole) =>
+      canReportTo({ jobRole, takesReports: false }),
+    );
+    expect(leads).toEqual(["md", "director", "bd", "support"]);
+  });
+
+  it("offers anyone ticked to take reports", () => {
+    expect(canReportTo({ jobRole: "sales", takesReports: true })).toBe(true);
   });
 });
 

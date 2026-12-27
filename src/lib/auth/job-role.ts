@@ -31,12 +31,14 @@ export const JobRoleLabel: Record<JobRole, string> = {
 };
 
 /** Per-person commission exception, set on the person rather than keyed by name. */
-/**
- * The job roles to offer. Marketing Director is retired (both directors are Sales Directors), so it
- * only shows for someone who still has it.
- */
+// No longer given to anyone: both directors are Sales Directors, and nobody is in marketing.
+const RETIRED_JOB_ROLES: readonly JobRole[] = ["bd", "marketing"];
+
+/** The job roles to offer. A retired one only shows for someone who still has it. */
 export const jobRoleChoices = (current?: JobRole) =>
-  JobRole.options.filter((role) => role !== "bd" || current === "bd");
+  JobRole.options.filter(
+    (role) => !RETIRED_JOB_ROLES.includes(role) || role === current,
+  );
 
 export const CommissionMode = z.enum([
   "standard",
@@ -61,10 +63,15 @@ export const canLeadTeam = (jobRole: JobRole) =>
 
 /**
  * Who someone may report to (SQL: the check_reports_to trigger): a sales team lead, the Managing
- * Director or someone in Purchasing, whatever their own job role.
+ * Director, someone in Purchasing, or anyone ticked "Others can report to them".
  */
-export const canReportTo = (lead: JobRole): boolean =>
-  canLeadTeam(lead) || has(lead, ["md", "support"]);
+export const canReportTo = (lead: {
+  jobRole: JobRole;
+  takesReports: boolean;
+}): boolean =>
+  lead.takesReports ||
+  canLeadTeam(lead.jobRole) ||
+  has(lead.jobRole, ["md", "support"]);
 
 /** Sees the whole team's work (SQL: public.is_manager()). */
 export const isManager = (jobRole: JobRole) =>

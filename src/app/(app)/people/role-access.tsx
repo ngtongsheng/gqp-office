@@ -32,6 +32,9 @@ const COLUMNS: readonly { key: EditableRole; label: string }[] = [
   { key: "bd", label: "Marketing Director" },
 ];
 
+// No longer given to anyone.
+const RETIRED_ROLES: readonly EditableRole[] = ["bd", "marketing", "arrange"];
+
 // Narrow columns with wrapping headings, so as many roles as possible fit on a laptop screen.
 const ROLE_COLUMN_CLASS =
   "min-w-18 px-1 py-1 align-middle text-[11px] leading-tight tracking-normal whitespace-normal normal-case";
@@ -48,9 +51,10 @@ type RoleAccessProps = {
 /** "What each role can see": the MD ticks a page to show it to a role, unticks to hide it. */
 export function RoleAccess({ overrides, people }: RoleAccessProps) {
   const [pending, startTransition] = useTransition();
-  // Marketing Director is retired; its column stays only while someone still has that role.
+  // Retired roles keep their column only while someone still has them.
   const columns = COLUMNS.filter(
-    (column) => column.key !== "bd" || people.bd?.length,
+    (column) =>
+      !RETIRED_ROLES.includes(column.key) || people[column.key]?.length,
   );
 
   function run(action: () => Promise<{ error: string | null }>, done: string) {

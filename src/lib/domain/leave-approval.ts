@@ -20,7 +20,7 @@ export type LeaveApplicant = {
   jobRole: JobRole;
   /** The active person they report to, if any. */
   teamLeadId: string | null;
-  /** The lead's job role; it matters only when that lead is in Purchasing. */
+  /** The lead's job role; a lead who is not a director or the MD also approves non-sales leave. */
   leadJobRole?: JobRole | null;
 };
 
@@ -41,17 +41,20 @@ export const needsSlip = (type: LeaveType) =>
 
 /**
  * The approvers in order (loop 15 D4): a salesperson's team lead then the MD, and the same for
- * non-sales staff who report to Purchasing; otherwise Marketing Director
+ * non-sales staff who report to Purchasing or a ticked person; otherwise Marketing Director
  * and Site Supervisor: Sales Director then MD; the MD: Sales Director; everyone else: MD. A
  * salesperson without a team lead goes straight to the MD.
  */
 export function leaveApprovers(applicant: LeaveApplicant): LeaveApprover[] {
-  const reportsToPurchasing =
-    applicant.leadJobRole === "support" &&
+  // Purchasing, or someone ticked "Others can report to them".
+  const reportsOutsideDirectors =
+    !!applicant.leadJobRole &&
+    !["md", "director", "bd"].includes(applicant.leadJobRole) &&
     !["md", "director", "bd"].includes(applicant.jobRole);
   if (
     applicant.teamLeadId &&
-    (applicant.jobRole === "sales" || reportsToPurchasing)
+    applicant.leadJobRole !== "md" &&
+    (applicant.jobRole === "sales" || reportsOutsideDirectors)
   ) {
     return [{ approverId: applicant.teamLeadId }, { approverRole: "md" }];
   }

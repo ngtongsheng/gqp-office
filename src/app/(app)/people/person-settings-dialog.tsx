@@ -65,6 +65,7 @@ export type PersonSettings = {
   joinedOn: string | null;
   reportsTo: string | null;
   language: Language;
+  takesReports: boolean;
   active: boolean;
   leftOn: string | null;
   leftReason: string | null;
@@ -175,14 +176,17 @@ export function PersonSettingsDialog({
                 </SelectContent>
               </Select>
             </Field>
-            <Field orientation="horizontal">
-              <Checkbox
-                id="arrangesStock"
-                name="arrangesStock"
-                defaultChecked={person.arrangesStock}
-              />
-              <FieldLabel htmlFor="arrangesStock">Arranges stock</FieldLabel>
-            </Field>
+            {/* For a salesperson this is the retired "Salesperson + sales support" role. */}
+            {(jobRole !== "sales" || person.arrangesStock) && (
+              <Field orientation="horizontal">
+                <Checkbox
+                  id="arrangesStock"
+                  name="arrangesStock"
+                  defaultChecked={person.arrangesStock}
+                />
+                <FieldLabel htmlFor="arrangesStock">Arranges stock</FieldLabel>
+              </Field>
+            )}
             <Field orientation="horizontal">
               <Checkbox id="sells" name="sells" defaultChecked={person.sells} />
               <FieldLabel htmlFor="sells">
@@ -196,6 +200,16 @@ export function PersonSettingsDialog({
                 defaultChecked={person.seesMargin}
               />
               <FieldLabel htmlFor="seesMargin">Sees margin and cost</FieldLabel>
+            </Field>
+            <Field orientation="horizontal">
+              <Checkbox
+                id="takesReports"
+                name="takesReports"
+                defaultChecked={person.takesReports}
+              />
+              <FieldLabel htmlFor="takesReports">
+                Others can report to them
+              </FieldLabel>
             </Field>
             <ReportsToField
               jobRole={jobRole}
