@@ -3,6 +3,7 @@ import { DEFAULT_PAYMENT_THRESHOLD_PCT } from "@/lib/domain/collection";
 import { MOF_STAGES, type MofStageKey } from "@/lib/domain/mof-stages";
 import { orderTotal } from "@/lib/domain/mof-totals";
 import { createClient } from "@/lib/supabase/server";
+import { type Invoice, invoiceRow, invoicesFrom } from "../mofs/invoice-types";
 
 export type Payment = {
   id: string;
@@ -25,6 +26,7 @@ export type CollectionOrder = {
   invoice: number;
   invoiceNo: string | null;
   payments: Payment[];
+  invoices: Invoice[];
 };
 
 const orderRows = z.array(
@@ -41,6 +43,7 @@ const orderRows = z.array(
     contract_sum: z.number(),
     vo_amount: z.number(),
     invoice_no: z.string().nullable(),
+    mof_invoices: z.array(invoiceRow),
     payments: z.array(
       z.object({
         id: z.string(),
@@ -61,7 +64,7 @@ export async function loadCollectionOrders(): Promise<CollectionOrder[]> {
   const { data, error } = await supabase
     .from("mofs")
     .select(
-      "id, mof_no, loa_date, stage, invoice_date, company_name, project_name, salesperson_id, second_salesperson_id, contract_sum, vo_amount, invoice_no, payments(id, amount, received_on, note)",
+      "id, mof_no, loa_date, stage, invoice_date, company_name, project_name, salesperson_id, second_salesperson_id, contract_sum, vo_amount, invoice_no, payments(id, amount, received_on, note), mof_invoices(id, invoice_no, invoice_date, amount, created_at)",
     )
     .neq("stage", "cancelled")
     .order("loa_date", { ascending: false })
@@ -83,6 +86,7 @@ export async function loadCollectionOrders(): Promise<CollectionOrder[]> {
       voAmount: row.vo_amount,
     }),
     invoiceNo: row.invoice_no,
+    invoices: invoicesFrom(row.mof_invoices),
     payments: row.payments
       .map((payment) => ({
         id: payment.id,

@@ -131,6 +131,7 @@ export default async function CollectionPage() {
                 title={`${row.mofNo} · ${row.projectName}`}
                 outstanding={row.summary.outstanding}
                 payments={row.payments}
+                invoices={row.invoices}
                 canEnter={canEnter}
                 today={today}
               />

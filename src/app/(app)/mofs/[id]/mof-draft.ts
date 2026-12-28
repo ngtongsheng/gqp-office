@@ -2,6 +2,7 @@ import { z } from "zod";
 import { keysAreaByHand } from "@/lib/domain/mof-totals";
 import { todayMyt } from "@/lib/format/date";
 import { AccountType } from "../../customers/schemas";
+import { invoiceRow } from "../invoice-types";
 import type { MofDraft } from "../mof-form";
 import { JobScope, LineUnit, MofStage, StockType } from "../schemas";
 
@@ -43,6 +44,7 @@ export const mofRow = z.object({
   artwork_signed_off: z.boolean(),
   dos_pre_approved: z.boolean(),
   updated_at: z.string(),
+  mof_invoices: z.array(invoiceRow).default([]),
   mof_lines: z.array(
     z.object({
       id: z.string(),

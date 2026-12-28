@@ -37,6 +37,7 @@ export const EXAMPLE_REFERENCES: Record<string, Record<string, string>> = {
   sample_pickup_lines: { pickup_id: "sample_pickups", sample_id: "samples" },
   sample_moves: { sample_id: "samples", pickup_id: "sample_pickups" },
   payments: { mof_id: "mofs" },
+  mof_invoices: { mof_id: "mofs" },
   commission_payouts: { mof_id: "mofs" },
   commission_appeals: { mof_id: "mofs" },
   quotes: { project_id: "projects" },

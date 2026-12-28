@@ -622,6 +622,20 @@ export function buildMoney({ people, today }: BuildContext): ExampleTable[] {
   }));
   return [
     { table: "payments", key: "id", rows: payments },
+    // The database makes each MOF's first invoice; this is a second one on a progress-billed order.
+    {
+      table: "mof_invoices",
+      key: "id",
+      rows: [
+        {
+          id: exampleId("mof_invoices", "second-m1"),
+          mof_id: mofId("m1"),
+          invoice_no: "INV-26-0455",
+          invoice_date: addDays(today, -5),
+          amount: 80000,
+        },
+      ],
+    },
     { table: "commission_payouts", key: "id", rows: payouts },
   ];
 }
