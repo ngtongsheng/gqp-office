@@ -143,7 +143,7 @@ export const mofFormSchema = z
       .pipe(
         z.union([
           z.literal("").transform(() => null),
-          z.email("Enter a valid email address for the accounts contact."),
+          z.email("Enter a valid email address to send the invoice to."),
         ]),
       ),
     scope: JobScope,

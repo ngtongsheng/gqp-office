@@ -292,7 +292,7 @@ export function MofForm({
           <Row>
             <TextField
               name="accountsEmail"
-              label="Accounts email"
+              label="Invoice email to"
               type="email"
               defaultValue={draft.accountsEmail}
               maxLength={200}
