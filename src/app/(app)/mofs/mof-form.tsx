@@ -360,21 +360,25 @@ export function MofForm({
                 required
               />
             </Field>
-            {editing ? (
+            {/* Beside the contract sum, so the two can be compared. */}
+            {cost !== undefined ? (
               <Field>
-                <FieldLabel htmlFor="voAmount">
-                  Variation orders / (omissions) (RM)
+                <FieldLabel htmlFor="cost" className="text-bad">
+                  Cost (RM) · internal
                 </FieldLabel>
                 <Input
-                  id="voAmount"
-                  className="font-mono tabular-nums"
-                  value={amountText(draft.voAmount) || "0"}
-                  readOnly
+                  id="cost"
+                  name="cost"
+                  inputMode="decimal"
+                  className="font-mono text-bad tabular-nums"
+                  placeholder="0.00"
+                  defaultValue={cost === null ? "" : String(cost)}
                 />
-                <FieldDescription>From the VO list below.</FieldDescription>
+                <FieldDescription>
+                  Seen only by the MD, Purchasing and HR & Accounts.
+                </FieldDescription>
               </Field>
             ) : (
-              // A new MOF starts with none; VOs are added on its page once it is saved.
               <span />
             )}
           </Row>
@@ -420,22 +424,21 @@ export function MofForm({
                 defaultValue={amountText(draft.retentionPct)}
               />
             </Field>
-            {cost !== undefined ? (
+            {editing ? (
               <Field>
-                <FieldLabel htmlFor="cost">Cost (RM) · internal</FieldLabel>
+                <FieldLabel htmlFor="voAmount">
+                  Variation orders / (omissions) (RM)
+                </FieldLabel>
                 <Input
-                  id="cost"
-                  name="cost"
-                  inputMode="decimal"
+                  id="voAmount"
                   className="font-mono tabular-nums"
-                  placeholder="0.00"
-                  defaultValue={cost === null ? "" : String(cost)}
+                  value={amountText(draft.voAmount) || "0"}
+                  readOnly
                 />
-                <FieldDescription>
-                  Seen only by the MD, Purchasing and HR & Accounts.
-                </FieldDescription>
+                <FieldDescription>From the VO list below.</FieldDescription>
               </Field>
             ) : (
+              // A new MOF starts with none; VOs are added on its page once it is saved.
               <span />
             )}
           </Row>
