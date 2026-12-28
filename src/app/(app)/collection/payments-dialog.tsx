@@ -22,6 +22,8 @@ import { Input } from "@/components/ui/input";
 import { submitKeepingValues } from "@/lib/form/submit-keeping-values";
 import { formatDate } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
+import { InvoiceList } from "../mofs/invoice-list";
+import type { Invoice } from "../mofs/invoice-types";
 import { recordPayment, removePayment } from "./actions";
 import type { Payment } from "./collection-data";
 
@@ -30,6 +32,7 @@ type PaymentsDialogProps = {
   title: string;
   outstanding: number;
   payments: Payment[];
+  invoices: Invoice[];
   /** Only the MD and HR & Accounts record or remove payments. */
   canEnter: boolean;
   /** Malaysia date, so the default matches the server. */
@@ -42,6 +45,7 @@ export function PaymentsDialog({
   title,
   outstanding,
   payments,
+  invoices,
   canEnter,
   today,
 }: PaymentsDialogProps) {
@@ -75,7 +79,7 @@ export function PaymentsDialog({
           {canEnter ? "Payments" : "View payments"}
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
@@ -84,6 +88,10 @@ export function PaymentsDialog({
               : "Nothing left to collect."}
           </DialogDescription>
         </DialogHeader>
+
+        <h3 className="font-heading text-sm font-medium">Invoices</h3>
+        <InvoiceList mofId={mofId} invoices={invoices} canEnter={canEnter} />
+        <h3 className="font-heading text-sm font-medium">Payments</h3>
 
         {payments.length === 0 ? (
           <p className="text-sm text-muted-foreground">

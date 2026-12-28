@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { PageHeader } from "@/components/app/page-header";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   canEditRegister,
   canEditSite,
@@ -30,6 +31,8 @@ import {
 } from "../../installation/do-data";
 import { loadInstallerChoices } from "../../installation/installer-data";
 import { loadJobPeople } from "../../installation/job-people-data";
+import { InvoiceList } from "../invoice-list";
+import { invoicesFrom } from "../invoice-types";
 import { type MofDraft, MofForm } from "../mof-form";
 import { LineUnitLabel } from "../schemas";
 import { loadAwardedProjects } from "./awarded-projects";
@@ -160,7 +163,7 @@ export default async function MofPage({
     supabase
       .from("mofs")
       .select(
-        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, project_id, company_name, project_name, loa_no, quote_no, site_address, site_contact_name, site_contact_mobile, office_pic_id, customer_contact, accounts_contact, customer_name, customer_mobile, accounts_name, accounts_mobile, accounts_email, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, commission_type, delivery_date, stage, latest_update, payment_checked, approvals_in_writing, artwork_signed_off, dos_pre_approved, updated_at, mof_lines(id, product, product_code, stock_type, supplier, qty, unit, area_m2, created_at)",
+        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, project_id, company_name, project_name, loa_no, quote_no, site_address, site_contact_name, site_contact_mobile, office_pic_id, customer_contact, accounts_contact, customer_name, customer_mobile, accounts_name, accounts_mobile, accounts_email, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, commission_type, delivery_date, stage, latest_update, payment_checked, approvals_in_writing, artwork_signed_off, dos_pre_approved, updated_at, mof_lines(id, product, product_code, stock_type, supplier, qty, unit, area_m2, created_at), mof_invoices(id, invoice_no, invoice_date, amount, created_at)",
       )
       .eq("id", id)
       .maybeSingle(),
@@ -269,6 +272,18 @@ export default async function MofPage({
         cost={showCost ? (cost?.cost ?? null) : undefined}
         jobCompleted={variationOrders.jobCompleted}
       />
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-heading">Invoices</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <InvoiceList
+            mofId={mof.id}
+            invoices={invoicesFrom(mof.mof_invoices)}
+            canEnter={canEdit}
+          />
+        </CardContent>
+      </Card>
       <VoSheet
         mofId={mof.id}
         mofNo={mof.mof_no}

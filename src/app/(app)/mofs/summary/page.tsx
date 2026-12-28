@@ -221,18 +221,6 @@ export default async function MofSummaryPage({
             cell: (row) => (row.retentionPct ? `${row.retentionPct}%` : "–"),
           },
           {
-            key: "invoiceNo",
-            header: "Invoice no. / date",
-            cell: (row) => (
-              <div className="flex flex-col">
-                <span className="font-mono">{row.invoiceNo || "–"}</span>
-                <span className="text-xs text-muted-foreground">
-                  {row.invoiceDate ? formatDate(row.invoiceDate) : "–"}
-                </span>
-              </div>
-            ),
-          },
-          {
             key: "daysOutstanding",
             header: "Days outstanding",
             numeric: true,

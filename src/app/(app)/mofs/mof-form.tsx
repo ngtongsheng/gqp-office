@@ -442,20 +442,17 @@ export function MofForm({
               <span />
             )}
           </Row>
-          <Row>
-            <TextField
-              name="invoiceNo"
-              label="Invoice no."
-              defaultValue={draft.invoiceNo}
-              maxLength={100}
-            />
-            <TextField
-              name="invoiceDate"
-              label="Invoice date"
-              type="date"
-              defaultValue={draft.invoiceDate}
-            />
-          </Row>
+          {/* Invoices are added in their own list; these keep what the MOF holds. */}
+          <input
+            type="hidden"
+            name="invoiceNo"
+            defaultValue={draft.invoiceNo}
+          />
+          <input
+            type="hidden"
+            name="invoiceDate"
+            defaultValue={draft.invoiceDate}
+          />
           <Row>
             <Field>
               <FieldLabel htmlFor="commissionType">Commission type</FieldLabel>
