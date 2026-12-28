@@ -27,7 +27,6 @@ export type MofOption = {
   mofNo: string;
   label: string;
   installer: string;
-  missingChecks: string[];
 };
 
 type AddJobDialogProps = {
@@ -87,7 +86,6 @@ export function AddJobDialog({
             team={team}
             people={people}
             defaultInstaller={mof.installer}
-            missingChecks={mof.missingChecks}
             defaultDate={date}
             onSaved={close}
           />

@@ -17,7 +17,11 @@ import { loadDoEditing } from "./do-editing-data";
 
 export const metadata: Metadata = { title: "Delivery orders" };
 
-export default async function DeliveryOrdersPage() {
+export default async function DeliveryOrdersPage({
+  searchParams,
+}: PageProps<"/delivery-orders">) {
+  const { q } = await searchParams;
+  const query = typeof q === "string" ? q : "";
   const me = await requirePage("do");
   const t = await getT(me.language);
   const [deliveries, register] = await Promise.all([
@@ -40,6 +44,7 @@ export default async function DeliveryOrdersPage() {
       <DeliveryLog
         t={t}
         rows={rows}
+        query={query}
         editing={editing}
         cancelled={deliveries.cancelled}
         nextNo={deliveries.nextNo}

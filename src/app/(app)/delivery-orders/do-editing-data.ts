@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import type { DeliveredEarlier, DoLine } from "@/lib/domain/delivery-order";
-import { missingDeliveryChecks } from "@/lib/domain/delivery-status";
 import type { JobPeople } from "@/lib/domain/job-team";
 import { createClient } from "@/lib/supabase/server";
 import { loadDoLines } from "../installation/do-data";
@@ -40,7 +39,6 @@ export type DoEditPieces = {
   ordered: OrderedProduct[];
   defaultInstaller: string;
   details: DeliveryDetails;
-  missingChecks: string[];
 };
 
 export type DoEditing = {
@@ -68,7 +66,6 @@ const mofRows = z.array(
       .nullable(),
     id: z.string(),
     installer_name: z.string().nullable(),
-    payment_checked: z.boolean(),
     mof_lines: z.array(
       z.object({
         product: z.string(),
@@ -99,7 +96,7 @@ export async function loadDoEditing(
       supabase
         .from("mofs")
         .select(
-          "id, installer_name, payment_checked, site_contact_name, site_contact_mobile, office_pic_id, loa_no, projects(contacts(companies(address))), mof_lines(product, product_code, qty, unit)",
+          "id, installer_name, site_contact_name, site_contact_mobile, office_pic_id, loa_no, projects(contacts(companies(address))), mof_lines(product, product_code, qty, unit)",
         )
         .in("id", mofIds),
       loadDoLines(supabase, mofIds),
@@ -162,9 +159,6 @@ export async function loadDoEditing(
         officePicId: mof.office_pic_id ?? "",
         clientPoNo: mof.loa_no ?? "",
       },
-      missingChecks: missingDeliveryChecks({
-        paymentChecked: mof.payment_checked,
-      }),
     });
   }
   return { team, people, canCorrectDoNo, canSchedule, byJob };

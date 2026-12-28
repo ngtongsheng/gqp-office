@@ -32,7 +32,6 @@ type DeliveryJobsProps = {
   /** For the job form's pickers; absent for people who cannot schedule. */
   people?: JobPeople;
   defaultInstaller: string;
-  missingChecks: string[];
   canSchedule: boolean;
   /** Only the MD may correct a DO no. the app issued. */
   canCorrectDoNo: boolean;
@@ -52,7 +51,6 @@ export function DeliveryJobs({
   team,
   people,
   defaultInstaller,
-  missingChecks,
   canSchedule,
   canCorrectDoNo,
   doLines,
@@ -76,7 +74,6 @@ export function DeliveryJobs({
           team,
           people,
           defaultInstaller,
-          missingChecks,
           canCorrectDoNo,
         }
       : null;

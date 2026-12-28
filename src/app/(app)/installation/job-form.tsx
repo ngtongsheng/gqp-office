@@ -88,12 +88,12 @@ type JobDialogProps = {
   team: { id: string; name: string }[];
   people: JobPeople;
   defaultInstaller: string;
-  /** What is not yet ticked on the MOF before goods go out; shown for a delivery. */
-  missingChecks: string[];
   /** The day to start on when scheduling a new job, e.g. the calendar day clicked. */
   defaultDate?: string;
   /** Only the MD may correct a DO no. the app already issued. */
   canCorrectDoNo?: boolean;
+  /** The button adds this MOF's next delivery. */
+  addDelivery?: boolean;
 };
 
 const NONE = "none";
@@ -115,7 +115,7 @@ export function JobDialog(props: JobDialogProps) {
         ) : (
           <Button size="sm">
             <Plus data-icon="inline-start" />
-            {t("Schedule job")}
+            {t(props.addDelivery ? "Add DO" : "Schedule job")}
           </Button>
         )}
       </DialogTrigger>
@@ -145,16 +145,16 @@ export function JobForm({
   team,
   people,
   defaultInstaller,
-  missingChecks,
   defaultDate,
   canCorrectDoNo = false,
+  addDelivery = false,
   onSaved,
 }: JobDialogProps & { onSaved: () => void }) {
   const t = useT();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [jobType, setJobType] = useState<JobType>(
-    job?.jobType ?? "installation",
+    job?.jobType ?? (addDelivery ? "delivery" : "installation"),
   );
   const [startDate, setStartDate] = useState(
     job?.scheduledOn ?? defaultDate ?? "",
@@ -241,52 +241,71 @@ export function JobForm({
             </Field>
           )}
         </div>
-        {jobType === "delivery" && missingChecks.length > 0 && (
-          <FieldError>
-            {t("Before delivery for")} {mofNo}: {missingChecks.join(" · ")}
-            {t(". Tick these on the MOF first.")}
-          </FieldError>
-        )}
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="scheduledOn">{t("Start date")}</FieldLabel>
-            <Input
-              id="scheduledOn"
-              name="scheduledOn"
-              type="date"
-              value={startDate}
-              onChange={(event) => {
-                setStartDate(event.target.value);
-                if (endDate < event.target.value) {
+          {jobType === "delivery" ? (
+            <Field>
+              <FieldLabel htmlFor="scheduledOn">
+                {t("Delivery date")}
+              </FieldLabel>
+              <Input
+                id="scheduledOn"
+                name="scheduledOn"
+                type="date"
+                value={startDate}
+                onChange={(event) => {
+                  setStartDate(event.target.value);
                   setEndDate(event.target.value);
-                }
-              }}
-              required
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="endsOn">{t("End date")}</FieldLabel>
-            <Input
-              id="endsOn"
-              name="endsOn"
-              type="date"
-              value={endDate}
-              min={startDate}
-              onChange={(event) => setEndDate(event.target.value)}
-              required
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="startTime">{t("Time")}</FieldLabel>
-            <Input
-              id="startTime"
-              name="startTime"
-              type="time"
-              step={900}
-              className="font-mono"
-              defaultValue={job?.startTime}
-            />
-          </Field>
+                }}
+                required
+              />
+              {/* A delivery is done in a day. */}
+              <input type="hidden" name="endsOn" value={startDate} />
+            </Field>
+          ) : (
+            <>
+              <Field>
+                <FieldLabel htmlFor="scheduledOn">{t("Start date")}</FieldLabel>
+                <Input
+                  id="scheduledOn"
+                  name="scheduledOn"
+                  type="date"
+                  value={startDate}
+                  onChange={(event) => {
+                    setStartDate(event.target.value);
+                    if (endDate < event.target.value) {
+                      setEndDate(event.target.value);
+                    }
+                  }}
+                  required
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="endsOn">{t("End date")}</FieldLabel>
+                <Input
+                  id="endsOn"
+                  name="endsOn"
+                  type="date"
+                  value={endDate}
+                  min={startDate}
+                  onChange={(event) => setEndDate(event.target.value)}
+                  required
+                />
+              </Field>
+            </>
+          )}
+          {jobType !== "delivery" && (
+            <Field>
+              <FieldLabel htmlFor="startTime">{t("Time")}</FieldLabel>
+              <Input
+                id="startTime"
+                name="startTime"
+                type="time"
+                step={900}
+                className="font-mono"
+                defaultValue={job?.startTime}
+              />
+            </Field>
+          )}
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
@@ -402,20 +421,6 @@ export function JobForm({
                     <option key={name} value={name} />
                   ))}
                 </datalist>
-              </Field>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field>
-                <FieldLabel htmlFor="doDate">{t("DO date")}</FieldLabel>
-                <Input
-                  id="doDate"
-                  name="doDate"
-                  type="date"
-                  defaultValue={order?.doDate}
-                />
-                <FieldDescription>
-                  {t("Left empty, the job's start date is printed.")}
-                </FieldDescription>
               </Field>
             </div>
             <Field orientation="horizontal">

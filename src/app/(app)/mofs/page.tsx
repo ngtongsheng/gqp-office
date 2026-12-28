@@ -1,11 +1,4 @@
-import {
-  Calculator,
-  FileText,
-  LayoutDashboard,
-  Pencil,
-  Plus,
-  Search,
-} from "lucide-react";
+import { FileText, LayoutDashboard, Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DataTable } from "@/components/app/data-table";
@@ -13,7 +6,6 @@ import { DownloadCsvButton } from "@/components/app/download-csv-button";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { PasteImportDialog } from "@/components/app/paste-import-dialog";
-import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -22,20 +14,29 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { canEditRegister } from "@/lib/auth/job-role";
+import { canEditRegister, canKeyInMof, isManager } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
-import { isFinalStage, MOF_STAGE_TONE } from "@/lib/domain/mof-stages";
-import { formatDate } from "@/lib/format/date";
-import { formatRm, sumRm } from "@/lib/format/money";
+import { todayMyt } from "@/lib/format/date";
+import { loadUnijoyYear } from "../dashboard/unijoy-data";
 import { importMofs, previewMofImport } from "./import-actions";
-import { mofNoColumn, mofProjectColumn } from "./mof-columns";
-import { loadRegister, type RegisterRow } from "./mof-data";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
+import { registerColumns } from "./register-columns";
+import { RegisterTotals } from "./register-totals";
 import { MofStage, MofStageLabel } from "./schemas";
-import { StageSelect } from "./stage-select";
+import {
+  inMonth,
+  inYear,
+  loadSummary,
+  MONTHS,
+  monthValue,
+  parseSummaryMonth,
+  parseSummaryYear,
+  summaryTotals,
+  summaryYears,
+} from "./summary/summary-data";
 
 export const metadata: Metadata = { title: "MOF Register" };
 
@@ -48,13 +49,32 @@ export default async function MofRegisterPage({
 }) {
   const me = await requirePage("mof");
   const seesCost = await seesMofCost(me);
-  const filters = parseMofFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parseMofFilters(params);
   const ownOnly = seesOnlyOwnMofs(me.jobRole);
-  const canEdit = canEditRegister(me.jobRole);
-  const [all, team] = await Promise.all([loadRegister(), getTeamDirectory()]);
-  const rows = visibleMofs(all, me, filters);
-  const filtered = filters.stage !== undefined || filters.person !== undefined;
-  const live = rows.filter((row) => row.stage !== "cancelled");
+  const canEdit = canKeyInMof(me.jobRole);
+  const [all, team] = await Promise.all([
+    loadSummary(seesCost),
+    getTeamDirectory(),
+  ]);
+  const thisYear = Number(todayMyt().slice(0, 4));
+  const years = summaryYears(all, thisYear);
+  const year = parseSummaryYear(params.year, years);
+  const month = parseSummaryMonth(params.month);
+  const rows = visibleMofs(inMonth(inYear(all, year), month), me, filters);
+  // The boxes are for the people who see cost; everyone else gets the list alone.
+  const summary = seesCost
+    ? {
+        totals: summaryTotals(rows),
+        // A yearly company figure, so the month, stage and person filters leave it alone.
+        unijoy: await loadUnijoyYear(`${year ?? thisYear}-01-01`),
+      }
+    : null;
+  const filtered =
+    year !== null ||
+    month !== null ||
+    filters.stage !== undefined ||
+    filters.person !== undefined;
 
   return (
     <div className="flex flex-col gap-4">
@@ -63,13 +83,18 @@ export default async function MofRegisterPage({
         description={
           ownOnly
             ? "Every MOF registered under your name. This is your sales achievement."
-            : "One line per MOF. Cancelled orders are left out of the total."
+            : "One line per MOF. Cancelled orders are left out of the totals."
         }
         actions={
           <>
             <DownloadCsvButton
-              path="/mofs/export"
-              query={{ stage: filters.stage, person: filters.person }}
+              path={seesCost ? "/mofs/summary/export" : "/mofs/export"}
+              query={{
+                stage: filters.stage,
+                month: month ?? undefined,
+                person: filters.person,
+                year: year === null ? "all" : String(year),
+              }}
             />
             {seesCost && me.jobRole !== "support" && (
               <Button asChild variant="outline">
@@ -79,15 +104,7 @@ export default async function MofRegisterPage({
                 </Link>
               </Button>
             )}
-            {seesCost && (
-              <Button asChild variant="outline">
-                <Link href="/mofs/summary">
-                  <Calculator data-icon="inline-start" />
-                  Summary
-                </Link>
-              </Button>
-            )}
-            {canEdit && (
+            {canEditRegister(me.jobRole) && (
               <PasteImportDialog
                 title="Paste MOFs from sheet"
                 description="One row per product. An MOF with several products repeats its MOF no. on each row. An MOF already in the register is changed only in the columns you paste; a changed contract sum or VO is logged as Imported."
@@ -116,6 +133,32 @@ export default async function MofRegisterPage({
         }
       />
       <form action="/mofs" className="flex flex-wrap items-center gap-2">
+        <Select name="year" defaultValue={year === null ? ALL : String(year)}>
+          <SelectTrigger aria-label="Year" className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {years.map((option) => (
+              <SelectItem key={option} value={String(option)}>
+                {option}
+              </SelectItem>
+            ))}
+            <SelectItem value={ALL}>All years</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select name="month" defaultValue={month ?? ALL}>
+          <SelectTrigger aria-label="Month" className="w-36">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All months</SelectItem>
+            {MONTHS.map((name, index) => (
+              <SelectItem key={name} value={monthValue(index)}>
+                {name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select name="stage" defaultValue={filters.stage ?? ALL}>
           <SelectTrigger aria-label="Stage" className="w-56">
             <SelectValue />
@@ -148,11 +191,15 @@ export default async function MofRegisterPage({
           <Search data-icon="inline-start" />
           Filter
         </Button>
-        <span className="ml-auto font-mono text-sm tabular-nums text-muted-foreground">
-          {rows.length} MOFs · {formatRm(sumRm(live.map((row) => row.total)))}
-        </span>
+        {filtered && (
+          <Button asChild variant="ghost">
+            <Link href="/mofs">Clear</Link>
+          </Button>
+        )}
       </form>
+      {summary && <RegisterTotals {...summary} />}
       <DataTable
+        stickyHeader
         rows={rows}
         getRowKey={(row) => row.id}
         empty={
@@ -161,85 +208,20 @@ export default async function MofRegisterPage({
             title={filtered ? "No MOFs match" : "No MOFs yet"}
             description={
               filtered
-                ? "Try a different stage or person, or show everything."
+                ? "Try a different year, month, stage or person, or show everything."
                 : canEdit
                   ? "Register a new MOF once the PO or LOA comes in."
                   : "MOFs appear here once they are registered."
             }
           />
         }
-        columns={[
-          mofNoColumn<RegisterRow>((row) => row.id),
-          {
-            key: "loaDate",
-            header: "MOF Date",
-            numeric: true,
-            cell: (row) => formatDate(row.loaDate),
-          },
-          { key: "people", header: "Salesperson", cell: (row) => row.people },
-          mofProjectColumn<RegisterRow>(),
-          {
-            key: "total",
-            header: "Order total",
-            numeric: true,
-            cell: (row) => formatRm(row.total),
-          },
-          {
-            key: "delivery",
-            header: "Delivery",
-            numeric: true,
-            cell: (row) =>
-              row.deliveryDate ? formatDate(row.deliveryDate) : "–",
-          },
-          {
-            key: "stage",
-            header: "Stage",
-            cell: (row) => (
-              <div className="flex flex-col gap-1">
-                {canEdit && !isFinalStage(row.stage) ? (
-                  <StageSelect mofId={row.id} stage={row.stage} />
-                ) : (
-                  <span>
-                    <StatusBadge tone={MOF_STAGE_TONE[row.stage]}>
-                      {MofStageLabel[row.stage]}
-                    </StatusBadge>
-                  </span>
-                )}
-                {row.missingSupplierPo && (
-                  <span>
-                    <StatusBadge tone="warn">No supplier PO</StatusBadge>
-                  </span>
-                )}
-                {row.ticks < 3 && !isFinalStage(row.stage) && (
-                  <span>
-                    <StatusBadge tone="warn">{row.ticks}/3 checks</StatusBadge>
-                  </span>
-                )}
-                {row.latestUpdate && (
-                  <span className="text-xs text-muted-foreground">
-                    {row.latestUpdate}
-                  </span>
-                )}
-              </div>
-            ),
-          },
-          ...(canEdit
-            ? [
-                {
-                  key: "edit",
-                  header: "",
-                  cell: (row: (typeof rows)[number]) => (
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={`/mofs/${row.id}`}>
-                        <Pencil data-icon="inline-start" />
-                        Edit
-                      </Link>
-                    </Button>
-                  ),
-                },
-              ]
-            : []),
-        ]}
+        columns={registerColumns({
+          seesCost,
+          // As the database allows: managers, Purchasing, and salespeople for their own orders.
+          seesPayments:
+            ownOnly || isManager(me.jobRole) || me.jobRole === "support",
+          canEdit,
+        })}
       />
     </div>
   );

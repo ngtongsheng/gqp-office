@@ -6,7 +6,6 @@ import {
   JOB_STATUS_LABEL,
   JOB_STATUS_TONE,
   JOB_TYPE_LABEL,
-  missingDeliveryChecks,
 } from "@/lib/domain/delivery-status";
 import type { JobPeople } from "@/lib/domain/job-team";
 import { type CalendarDate, formatDate } from "@/lib/format/date";
@@ -200,9 +199,6 @@ function JobCard({
               people={people}
               defaultInstaller={job.mofInstaller}
               canCorrectDoNo={canCorrectDoNo}
-              missingChecks={missingDeliveryChecks({
-                paymentChecked: job.paymentChecked,
-              })}
             />
           )}
         </div>

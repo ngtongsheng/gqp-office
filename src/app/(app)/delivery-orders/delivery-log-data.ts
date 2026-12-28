@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { JobRole } from "@/lib/auth/job-role";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
-import { positionAmongMofDos } from "@/lib/domain/delivery-order";
 import {
   type DeliveryStatus,
   deliveryOrderNumber,
@@ -37,8 +36,6 @@ export type DeliveryLogRow = {
   paymentChecked: boolean;
   items: string;
   remarks: string;
-  /** "DO 2 of 3" when the MOF has several numbered DOs. */
-  position: string;
   delivery: { state: DeliveryStatus; label: string };
 };
 
@@ -59,6 +56,7 @@ const logRows = z.array(
     items: z.string().nullable(),
     is_final: z.boolean(),
     passed_to_supplier: z.boolean(),
+    payment_checked: z.boolean(),
     signed_returned: z.boolean(),
     jobs: z.object({
       status: z.enum(JOB_STATUSES),
@@ -72,7 +70,6 @@ const logRows = z.array(
         company_name: z.string(),
         project_name: z.string(),
         scope: JobScope,
-        payment_checked: z.boolean(),
       })
       .nullable(),
   }),
@@ -122,7 +119,7 @@ export async function loadDeliveryLog(): Promise<{
     supabase
       .from("delivery_orders")
       .select(
-        "job_id, mof_id, running_no, transporter, do_date, items, is_final, passed_to_supplier, signed_returned, jobs!inner(status, scheduled_on, notes), mofs(mof_no, company_name, project_name, scope, payment_checked)",
+        "job_id, mof_id, running_no, transporter, do_date, items, is_final, passed_to_supplier, signed_returned, payment_checked, jobs!inner(status, scheduled_on, notes), mofs(mof_no, company_name, project_name, scope)",
       ),
     supabase
       .from("cancelled_delivery_order_numbers")
@@ -157,17 +154,9 @@ export async function loadDeliveryLog(): Promise<{
     );
     stateByMof.set(mofId, { state, label });
   }
-  const positions = positionAmongMofDos(
-    orders.map((order) => ({
-      jobId: order.job_id,
-      mofId: order.mof_id,
-      runningNo: order.running_no,
-    })),
-  );
 
   const rows = orders
     .map((order): DeliveryLogRow => {
-      const place = positions.get(order.job_id);
       return {
         jobId: order.job_id,
         mofId: order.mof_id,
@@ -183,11 +172,9 @@ export async function loadDeliveryLog(): Promise<{
         isFinal: order.is_final,
         passedToSupplier: order.passed_to_supplier,
         signedReturned: order.signed_returned,
-        paymentChecked: order.mofs.payment_checked,
+        paymentChecked: order.payment_checked,
         items: order.items ?? "",
         remarks: order.jobs.notes ?? "",
-        position:
-          place && place.total > 1 ? `DO ${place.nth} of ${place.total}` : "",
         delivery: stateByMof.get(order.mof_id) ?? {
           state: "not_delivered",
           label: "Not delivered",

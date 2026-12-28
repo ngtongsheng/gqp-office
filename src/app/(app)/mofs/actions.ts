@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canEditRegister } from "@/lib/auth/job-role";
+import { canKeyInMof } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import {
@@ -34,7 +34,7 @@ const fail = (error: string): MofResult => ({ error });
 
 const RELOAD = "Could not find that MOF. Reload the page.";
 const NOT_EDITOR =
-  "Only the MD, Purchasing or HR & Accounts can register or change an MOF.";
+  "Only the MD, Purchasing, HR & Accounts or Sales support can register or change an MOF.";
 const NOT_MANAGER =
   "Only the MD, Purchasing and HR & Accounts can see or set the cost.";
 const TRY_AGAIN = "Could not save the MOF. Try again.";
@@ -208,7 +208,7 @@ function dbMessage(
 /** Registers an MOF, or changes one when the form carries a mofId. */
 export async function saveMof(formData: FormData): Promise<MofResult> {
   const me = await requirePage("mof");
-  if (!canEditRegister(me.jobRole)) return fail(NOT_EDITOR);
+  if (!canKeyInMof(me.jobRole)) return fail(NOT_EDITOR);
 
   const mofId = textField(formData, "mofId") || null;
   if (mofId && !mofIdSchema.safeParse(mofId).success) return fail(RELOAD);

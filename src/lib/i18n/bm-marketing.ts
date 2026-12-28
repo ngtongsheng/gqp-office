@@ -59,6 +59,7 @@ export const bmMarketing: Dictionary = {
   "New category": "Kategori baru",
   "No expense here": "Tiada perbelanjaan di sini",
   Payment: "Bayaran",
+  "Payment checked / approved": "Bayaran disemak / diluluskan",
   "Payment method": "Kaedah bayaran",
   "Petty cash": "Tunai runcit",
   "Prepaid / deposit": "Prabayar / deposit",

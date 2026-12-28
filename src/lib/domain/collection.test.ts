@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summariseCollection } from "./collection";
+import { ageingTone, ageingTotals, summariseCollection } from "./collection";
 
 describe("summariseCollection", () => {
   it("is a part payment below the threshold", () => {
@@ -89,6 +89,34 @@ describe("summariseCollection", () => {
       pctPaid: 0,
       state: "partial",
       label: "0% paid",
+    });
+  });
+});
+
+describe("ageing", () => {
+  it("turns yellow after 30 days and red after 60", () => {
+    expect([30, 31, 60, 61].map(ageingTone)).toEqual([
+      "neutral",
+      "warn",
+      "warn",
+      "bad",
+    ]);
+  });
+
+  it("splits what is owed by age", () => {
+    expect(
+      ageingTotals([
+        { outstanding: 100, days: 10 },
+        { outstanding: 200, days: 45 },
+        { outstanding: 300, days: 90 },
+        { outstanding: 400, days: null },
+      ]),
+    ).toEqual({
+      all: 1000,
+      upTo30: 100,
+      over30: 200,
+      over60: 300,
+      notInvoiced: 400,
     });
   });
 });

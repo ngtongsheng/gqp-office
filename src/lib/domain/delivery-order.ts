@@ -134,27 +134,3 @@ export function doPrintNotices(order: {
   }
   return notices;
 }
-
-/**
- * Where each numbered DO falls among its MOF's DOs, by running no., for "DO 2 of 3" in the
- * delivery log. A DO with no number yet is not counted.
- */
-export function positionAmongMofDos(
-  orders: readonly { jobId: string; mofId: string; runningNo: string | null }[],
-): Map<string, { nth: number; total: number }> {
-  const byMof = new Map<string, { jobId: string; runningNo: string }[]>();
-  for (const order of orders) {
-    if (!order.runningNo) continue;
-    const group = byMof.get(order.mofId) ?? [];
-    group.push({ jobId: order.jobId, runningNo: order.runningNo });
-    byMof.set(order.mofId, group);
-  }
-  const positions = new Map<string, { nth: number; total: number }>();
-  for (const group of byMof.values()) {
-    group.sort((a, b) => a.runningNo.localeCompare(b.runningNo));
-    group.forEach((order, index) => {
-      positions.set(order.jobId, { nth: index + 1, total: group.length });
-    });
-  }
-  return positions;
-}

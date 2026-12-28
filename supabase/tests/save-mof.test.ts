@@ -224,3 +224,31 @@ describe("save_mof: an existing MOF", () => {
     ).toBe(1);
   });
 });
+
+describe("save_mof: Sales support", () => {
+  it("registers an MOF and changes its order total, without cost", async () => {
+    const mof = mofFields();
+    const id = await saveMof("ssup", { mof, lines: [line()] });
+    await saveMof("ssup", {
+      mofId: id,
+      mof: { ...mof, contract_sum: 1500 },
+      lines: [line({ qty: 20, area_m2: 20 })],
+      reason: "More area",
+    });
+    expect(await mofsNumbered(mof.mof_no)).toBe(1);
+    expect(
+      await count(
+        "select count(*) as n from public.mofs where id = $1 and contract_sum = 1500",
+        [id],
+      ),
+    ).toBe(1);
+  });
+
+  it("cannot save a cost", async () => {
+    const mof = mofFields();
+    await expect(
+      saveMof("ssup", { mof, lines: [line()], cost: 800 }),
+    ).rejects.toThrow();
+    expect(await mofsNumbered(mof.mof_no)).toBe(0);
+  });
+});

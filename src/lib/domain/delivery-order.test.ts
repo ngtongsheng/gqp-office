@@ -9,7 +9,6 @@ import {
   doPrintNotices,
   doUnitForMofUnit,
   lineFromMofProduct,
-  positionAmongMofDos,
   totalQty,
 } from "./delivery-order";
 
@@ -186,21 +185,5 @@ describe("doPrintNotices", () => {
       "This DO has no DO no. yet. Issue it from the job first.",
       "No items are on this DO yet.",
     ]);
-  });
-});
-
-describe("positionAmongMofDos", () => {
-  it("orders each MOF's numbered DOs by running no. and skips unnumbered ones", () => {
-    const positions = positionAmongMofDos([
-      { jobId: "a2", mofId: "m1", runningNo: "5550" },
-      { jobId: "a1", mofId: "m1", runningNo: "5542" },
-      { jobId: "a3", mofId: "m1", runningNo: null },
-      { jobId: "b1", mofId: "m2", runningNo: "5543" },
-    ]);
-
-    expect(positions.get("a1")).toEqual({ nth: 1, total: 2 });
-    expect(positions.get("a2")).toEqual({ nth: 2, total: 2 });
-    expect(positions.get("b1")).toEqual({ nth: 1, total: 1 });
-    expect(positions.has("a3")).toBe(false);
   });
 });

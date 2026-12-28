@@ -106,6 +106,14 @@ export const canRaiseEnquiry = (jobRole: JobRole) =>
 export const canEditRegister = (jobRole: JobRole) =>
   has(jobRole, ["md", "support", "accounts"]);
 
+/**
+ * Add an MOF or change its details. Sales support may too; the rest of the register (cost, money,
+ * supplier POs, installers, variation orders, pasting from a sheet) needs `canEditRegister`.
+ * SQL: can_key_in_mof().
+ */
+export const canKeyInMof = (jobRole: JobRole) =>
+  canEditRegister(jobRole) || jobRole === "ssup";
+
 /** Installer POs and claims (SQL: the read policies on installer_pos and installer_claims). */
 export const canSeeInstallerClaims = (jobRole: JobRole) =>
   has(jobRole, ["md", "director", "accounts", "support", "site"]);

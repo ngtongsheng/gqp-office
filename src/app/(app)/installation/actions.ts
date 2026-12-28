@@ -57,11 +57,6 @@ const tick = z
   .optional()
   .transform((value) => value === "on");
 
-const optionalDate = (message: string) =>
-  z
-    .union([z.literal(""), z.iso.date(message)])
-    .transform((value) => (value === "" ? null : value));
-
 const deliveryForm = z.object({
   // Only the MD's correction box posts this, on a DO that already has its number.
   runningNo: z
@@ -74,7 +69,6 @@ const deliveryForm = z.object({
     .transform((value) => (value === "" ? null : value)),
   issueNo: tick,
   transporter: optionalText(100, "Keep the transporter under 100 characters."),
-  doDate: optionalDate("Choose the DO date."),
   isFinal: tick,
   passedToSupplier: tick,
   signedReturned: tick,
@@ -165,7 +159,6 @@ export async function saveJob(formData: FormData): Promise<JobResult> {
       runningNo: textField(formData, "runningNo"),
       issueNo: formData.get("issueNo") ?? undefined,
       transporter: textField(formData, "transporter"),
-      doDate: textField(formData, "doDate"),
       isFinal: formData.get("isFinal") ?? undefined,
       passedToSupplier: formData.get("passedToSupplier") ?? undefined,
       signedReturned: formData.get("signedReturned") ?? undefined,
@@ -194,9 +187,9 @@ export async function saveJob(formData: FormData): Promise<JobResult> {
   const doColumns = delivery && {
     ...(correctedNo && { running_no: correctedNo }),
     transporter: delivery.transporter,
-    // One date on the form: the DO date is also the day it was delivered.
-    delivered_on: delivery.doDate,
-    do_date: delivery.doDate,
+    // A delivery has one date, the job's: the DO prints it, and it is the day delivered once done.
+    delivered_on: status === "done" ? job.scheduledOn : null,
+    do_date: null,
     is_final: delivery.isFinal,
     passed_to_supplier: delivery.passedToSupplier,
     signed_returned: delivery.signedReturned,

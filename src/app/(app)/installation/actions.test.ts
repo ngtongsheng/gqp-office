@@ -178,7 +178,6 @@ describe("saveJob", () => {
         ...deliveryFields,
         isFinal: "on",
         issueNo: "on",
-        doDate: "2026-11-11",
         passedToSupplier: "on",
       }),
     );
@@ -193,8 +192,8 @@ describe("saveJob", () => {
       mof_id: MOF,
       job_id: NEW_JOB,
       transporter: "Lalamove",
-      delivered_on: "2026-11-11",
-      do_date: "2026-11-11",
+      delivered_on: null,
+      do_date: null,
       is_final: true,
       passed_to_supplier: true,
       signed_returned: false,

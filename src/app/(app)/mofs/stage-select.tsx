@@ -29,7 +29,7 @@ export function StageSelect({ mofId, stage }: StageSelectProps) {
 
   return (
     <Select value={stage} onValueChange={change} disabled={pending}>
-      <SelectTrigger size="sm" aria-label="Stage" className="w-full min-w-44">
+      <SelectTrigger size="sm" aria-label="Stage" className="w-full min-w-36">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
