@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/app/page-header";
 import {
   canEditRegister,
+  canPrepareDo,
   canScheduleJobs,
   canSetNextDoNumber,
 } from "@/lib/auth/job-role";
@@ -26,8 +27,8 @@ export default async function DeliveryOrdersPage() {
 
   const rows = deliveriesVisibleTo(deliveries.rows, me, register);
   const canSchedule = canScheduleJobs(me.jobRole);
-  const editing = canSchedule
-    ? await loadDoEditing(rows, me.jobRole === "md")
+  const editing = canPrepareDo(me.jobRole)
+    ? await loadDoEditing(rows, me.jobRole === "md", canSchedule)
     : undefined;
 
   return (

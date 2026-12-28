@@ -14,6 +14,7 @@ import { JobScopeLabel } from "../mofs/schemas";
 import type { CancelledDoNumber, DeliveryLogRow } from "./delivery-log-data";
 import { DoEditButtons } from "./do-edit-buttons";
 import type { DoEditing } from "./do-editing-data";
+import { groupByMof } from "./group-by-mof";
 import { PaymentCheck } from "./payment-check";
 
 type DeliveryLogProps = {
@@ -68,7 +69,31 @@ export function DeliveryLog({
       </div>
       <DataTable
         stickyHeader
-        rows={rows}
+        rows={groupByMof(rows)}
+        groupBy={{
+          key: (row) => row.mofId,
+          header: (row) => (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 whitespace-normal">
+              <Link
+                href={`/mofs/${row.mofId}`}
+                className="font-mono font-medium hover:underline"
+              >
+                {row.mofNo}
+              </Link>
+              <span className="font-medium">{row.companyName}</span>
+              <span className="text-muted-foreground">{row.projectName}</span>
+              <span className="flex items-center gap-2 text-xs">
+                {t("Payment checked")}
+                <PaymentCheck
+                  mofId={row.mofId}
+                  mofNo={row.mofNo}
+                  checked={row.paymentChecked}
+                  canTick={canCheckPayment}
+                />
+              </span>
+            </div>
+          ),
+        }}
         getRowKey={(row) => row.jobId}
         empty={
           <EmptyState
@@ -80,40 +105,30 @@ export function DeliveryLog({
         columns={[
           {
             key: "doNo",
+            className: "px-2",
             header: t("DO no."),
             cell: (row) => (
               <div className="flex flex-col">
                 {row.doNo ? (
-                  <span className="font-mono font-medium">{row.runningNo}</span>
+                  <span className="font-mono font-medium">{row.doNo}</span>
                 ) : (
                   <span className="text-muted-foreground">
                     {t("No DO no. yet")}
                   </span>
                 )}
-                <Link
-                  href={`/mofs/${row.mofId}`}
-                  className="font-mono text-xs hover:underline"
-                >
-                  {row.mofNo}
-                </Link>
-                {row.position && (
-                  <span className="text-xs text-muted-foreground">
-                    {row.position}
-                  </span>
-                )}
+                <span className="text-xs text-muted-foreground">
+                  DO {row.nth}
+                </span>
               </div>
             ),
           },
           {
-            key: "company",
-            header: t("Company"),
+            key: "items",
+            className: "px-2",
+            header: t("Items and remarks"),
             cell: (row) => (
-              <div className="flex min-w-36 flex-col whitespace-normal">
-                <span className="font-medium">{row.companyName}</span>
-                <span className="text-xs text-muted-foreground">
-                  {row.projectName}
-                </span>
-                {row.items && <span className="text-xs">{row.items}</span>}
+              <div className="flex min-w-24 flex-col whitespace-normal">
+                <span>{row.items || "–"}</span>
                 {row.remarks && (
                   <span className="text-xs text-muted-foreground">
                     {row.remarks}
@@ -124,6 +139,7 @@ export function DeliveryLog({
           },
           {
             key: "doDate",
+            className: "px-2",
             header: t("DO date"),
             numeric: true,
             cell: (row) => (
@@ -141,22 +157,11 @@ export function DeliveryLog({
             ),
           },
           {
-            key: "payment",
-            header: t("Payment checked"),
-            cell: (row) => (
-              <PaymentCheck
-                mofId={row.mofId}
-                mofNo={row.mofNo}
-                checked={row.paymentChecked}
-                canTick={canCheckPayment}
-              />
-            ),
-          },
-          {
             key: "transporter",
+            className: "px-2",
             header: t("Transporter"),
             cell: (row) => (
-              <div className="flex max-w-44 flex-col items-start gap-1 whitespace-normal">
+              <div className="flex max-w-32 flex-col items-start gap-1 whitespace-normal">
                 <span>{row.transporter || "–"}</span>
                 <span className="text-xs text-muted-foreground">
                   {JobScopeLabel[row.scope]}
@@ -183,6 +188,7 @@ export function DeliveryLog({
           },
           {
             key: "print",
+            className: "px-2",
             header: "",
             cell: (row) => (
               <div className="flex flex-col items-stretch gap-1">

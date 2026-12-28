@@ -1,19 +1,16 @@
 import { z } from "zod";
 import { missingDeliveryChecks } from "./delivery-status";
 
-/** Product groups offered on a DO line (demo: DO_PRODUCTS). Free text in the database. */
+/** Product groups offered on a MOF line and a DO line. Free text in the database. */
 export const DO_PRODUCTS = [
   "Carpet Tile",
   "Carpet Roll",
+  "Hand Tufted Rug",
+  "SPC Flooring",
   "Vinyl Tile",
-  "Vinyl Plank",
-  "Vinyl Sheet",
-  "SPC",
-  "Rug",
-  "Wallpaper",
-  "Accessory",
+  "Vinyl Click",
   "Adhesive",
-  "Others",
+  "Accessory",
 ] as const;
 
 /** Units a DO line can use; the database checks the same list (demo: DO_UNITS). */
@@ -48,7 +45,7 @@ export const doLineSchema = z.object({
   code: optionalLineText(40),
   description: optionalLineText(200),
   batch: optionalLineText(60),
-  covers: optionalLineText(60),
+  covers: optionalLineText(200),
   unit: z.enum(DO_UNITS, "Choose the unit on every line."),
   qty: z
     .number("Key in the quantity as a number.")
@@ -114,7 +111,7 @@ export function lineFromMofProduct(mofProduct: string, mofUnit: string) {
   return {
     product:
       DO_PRODUCTS.find((group) => lower.includes(group.toLowerCase())) ??
-      (mofProduct.trim() || "Others"),
+      (mofProduct.trim() || "Accessory"),
     unit: doUnitForMofUnit(mofUnit),
   } as const;
 }

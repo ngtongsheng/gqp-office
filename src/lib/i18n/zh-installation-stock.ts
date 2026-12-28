@@ -49,6 +49,16 @@ export const zhInstallationStock: Dictionary = {
   "Payment checked": "已查付款",
   "Payment status is checked before delivery: no delivery without payment unless pre-approval is signed by VL.":
     "送货前要先查付款：没付款不送货，除非有 VL 签的预先批准。",
+  "Delivery details": "送货资料",
+  "Delivery details saved.": "送货资料已保存。",
+  "Bill to address": "账单地址",
+  "This MOF is not linked to a customer, so there is nowhere to save an address.":
+    "这张 MOF 没有连到顾客，所以地址没有地方保存。",
+  "Site contact": "现场联络人",
+  "Site contact phone": "现场联络电话",
+  "Office PIC": "办公室负责人",
+  "Client PO no.": "客户 PO 号",
+  "Items and remarks": "货品和备注",
   "Deliver all remaining": "填入全部剩余数量",
   "Delivered on earlier DOs:": "之前的 DO 已送:",
   "Save items": "保存项目",

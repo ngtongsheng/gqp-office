@@ -188,6 +188,16 @@ function ContactForm({
                 </SelectContent>
               </Select>
             </Field>
+            <Field>
+              <FieldLabel htmlFor="newCompanyAddress">
+                Company address (printed on DOs)
+              </FieldLabel>
+              <Input
+                id="newCompanyAddress"
+                name="newCompanyAddress"
+                maxLength={500}
+              />
+            </Field>
           </>
         )}
         <Field>

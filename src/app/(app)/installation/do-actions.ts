@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canScheduleJobs, canSetNextDoNumber } from "@/lib/auth/job-role";
+import {
+  canPrepareDo,
+  canScheduleJobs,
+  canSetNextDoNumber,
+} from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { doItemsText, doLinesSchema } from "@/lib/domain/delivery-order";
 import { textField } from "@/lib/form/form-fields";
@@ -39,7 +43,7 @@ export async function saveDoLines(
   lines: unknown,
 ): Promise<DoResult> {
   const me = await requirePage("inst");
-  if (!canScheduleJobs(me.jobRole)) return { error: NOT_SCHEDULER };
+  if (!canPrepareDo(me.jobRole)) return { error: NOT_SCHEDULER };
   if (
     !mofIdSchema.safeParse(mofId).success ||
     !jobIdSchema.safeParse(jobId).success

@@ -57,11 +57,15 @@ export function DeliveryOrderSheet({
         cell(line.code),
         <>
           {cell(line.description)}
+          {line.batch && (
+            <div className="text-[10px] text-[#7a8691]">{line.batch}</div>
+          )}
           {line.covers && (
-            <div className="text-[10px] text-[#7a8691]">Qty: {line.covers}</div>
+            <div className="text-[10px] whitespace-pre-line text-[#7a8691]">
+              {line.covers}
+            </div>
           )}
         </>,
-        cell(line.batch),
         line.unit,
         <div key="qty" className="text-right">
           {formatQuantity(line.qty)}
@@ -72,7 +76,7 @@ export function DeliveryOrderSheet({
       { length: blankPrintRows(order.lines.length) },
       (_, index) => ({
         key: `blank-${index + 1}`,
-        cells: ["", "", "", "", "", "", ""],
+        cells: ["", "", "", "", "", ""],
       }),
     ),
   ];
@@ -118,16 +122,8 @@ export function DeliveryOrderSheet({
       </div>
       <div className="mt-3">
         <FormGrid
-          heads={[
-            "#",
-            "Product",
-            "Item code",
-            "Description",
-            "Batch / lot no.",
-            "Unit",
-            "Qty",
-          ]}
-          widths={["28px", "", "", "", "", "44px", "64px"]}
+          heads={["#", "Product", "Item code", "Description", "Unit", "Qty"]}
+          widths={["28px", "", "", "", "44px", "64px"]}
           rows={rows}
           rowHeight="22px"
         />

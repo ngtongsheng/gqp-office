@@ -20,6 +20,17 @@ import type { DeliveryLogRow } from "./delivery-log-data";
 import { deliveredEarlier } from "./earlier-deliveries";
 
 /** What the Items and Edit buttons on one DO need, the same as the MOF page gives them. */
+/** What a DO prints that can be filled in while preparing it. */
+export type DeliveryDetails = {
+  /** False when the MOF has no customer to keep the address on. */
+  hasCompany: boolean;
+  billAddress: string;
+  siteContactName: string;
+  siteContactMobile: string;
+  officePicId: string;
+  clientPoNo: string;
+};
+
 export type DoEditPieces = {
   mofId: string;
   mofNo: string;
@@ -28,6 +39,7 @@ export type DoEditPieces = {
   earlier: DeliveredEarlier[];
   ordered: OrderedProduct[];
   defaultInstaller: string;
+  details: DeliveryDetails;
   missingChecks: string[];
 };
 
@@ -36,11 +48,24 @@ export type DoEditing = {
   people: JobPeople;
   /** Only the MD may correct a DO no. the app issued. */
   canCorrectDoNo: boolean;
+  /** Only schedulers change the delivery job itself. */
+  canSchedule: boolean;
   byJob: Map<string, DoEditPieces>;
 };
 
 const mofRows = z.array(
   z.object({
+    site_contact_name: z.string().nullable(),
+    site_contact_mobile: z.string().nullable(),
+    office_pic_id: z.string().nullable(),
+    loa_no: z.string().nullable(),
+    projects: z
+      .object({
+        contacts: z
+          .object({ companies: z.object({ address: z.string().nullable() }) })
+          .nullable(),
+      })
+      .nullable(),
     id: z.string(),
     installer_name: z.string().nullable(),
     payment_checked: z.boolean(),
@@ -59,6 +84,7 @@ const mofRows = z.array(
 export async function loadDoEditing(
   rows: DeliveryLogRow[],
   canCorrectDoNo: boolean,
+  canSchedule: boolean,
 ): Promise<DoEditing> {
   const supabase = await createClient();
   const jobIds = rows.map((row) => row.jobId);
@@ -73,7 +99,7 @@ export async function loadDoEditing(
       supabase
         .from("mofs")
         .select(
-          "id, installer_name, payment_checked, mof_lines(product, product_code, qty, unit)",
+          "id, installer_name, payment_checked, site_contact_name, site_contact_mobile, office_pic_id, loa_no, projects(contacts(companies(address))), mof_lines(product, product_code, qty, unit)",
         )
         .in("id", mofIds),
       loadDoLines(supabase, mofIds),
@@ -128,10 +154,18 @@ export async function loadDoEditing(
         unit: LineUnitLabel[line.unit],
       })),
       defaultInstaller: mof.installer_name ?? "",
+      details: {
+        hasCompany: Boolean(mof.projects?.contacts),
+        billAddress: mof.projects?.contacts?.companies.address ?? "",
+        siteContactName: mof.site_contact_name ?? "",
+        siteContactMobile: mof.site_contact_mobile ?? "",
+        officePicId: mof.office_pic_id ?? "",
+        clientPoNo: mof.loa_no ?? "",
+      },
       missingChecks: missingDeliveryChecks({
         paymentChecked: mof.payment_checked,
       }),
     });
   }
-  return { team, people, canCorrectDoNo, byJob };
+  return { team, people, canCorrectDoNo, canSchedule, byJob };
 }

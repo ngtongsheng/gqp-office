@@ -135,8 +135,8 @@ describe("lineFromMofProduct", () => {
       product: "Carpet Tile",
       unit: "sqft",
     });
-    expect(lineFromMofProduct("Vinyl plank", "roll")).toEqual({
-      product: "Vinyl Plank",
+    expect(lineFromMofProduct("Vinyl click 4mm", "roll")).toEqual({
+      product: "Vinyl Click",
       unit: "Roll",
     });
   });
