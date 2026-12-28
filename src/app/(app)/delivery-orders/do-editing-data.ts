@@ -44,7 +44,6 @@ const mofRows = z.array(
     id: z.string(),
     installer_name: z.string().nullable(),
     payment_checked: z.boolean(),
-    dos_pre_approved: z.boolean(),
     mof_lines: z.array(
       z.object({
         product: z.string(),
@@ -74,7 +73,7 @@ export async function loadDoEditing(
       supabase
         .from("mofs")
         .select(
-          "id, installer_name, payment_checked, dos_pre_approved, mof_lines(product, product_code, qty, unit)",
+          "id, installer_name, payment_checked, mof_lines(product, product_code, qty, unit)",
         )
         .in("id", mofIds),
       loadDoLines(supabase, mofIds),
@@ -131,7 +130,6 @@ export async function loadDoEditing(
       defaultInstaller: mof.installer_name ?? "",
       missingChecks: missingDeliveryChecks({
         paymentChecked: mof.payment_checked,
-        dosPreApproved: mof.dos_pre_approved,
       }),
     });
   }

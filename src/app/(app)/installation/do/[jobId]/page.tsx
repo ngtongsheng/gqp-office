@@ -38,7 +38,6 @@ export default async function DeliveryOrderPage({
     hasNumber: number !== null,
     lineCount: order.lines.length,
     paymentChecked: order.paymentChecked,
-    dosPreApproved: order.dosPreApproved,
   });
   const backHref = (await canOpen(me, "mof"))
     ? `/mofs/${order.mofId}`

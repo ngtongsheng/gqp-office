@@ -9,6 +9,7 @@ import {
   mofItemName,
   type OrderedProduct,
   quantityLeft,
+  remainingText,
 } from "./do-quantities";
 
 const c5: OrderedProduct = {
@@ -198,5 +199,13 @@ describe("doLineForMofProduct", () => {
       covers: "1550 sqft",
       batch: "L7",
     });
+  });
+});
+
+describe("remainingText", () => {
+  it("fills what is left, and nothing once it is all delivered", () => {
+    const sqft = (qty: number) => [{ item: "C5-201", unit: "sqft", qty }];
+    expect(remainingText(c5, "sqft", sqft(1200))).toBe("3800");
+    expect(remainingText(c5, "sqft", sqft(5000))).toBe("");
   });
 });

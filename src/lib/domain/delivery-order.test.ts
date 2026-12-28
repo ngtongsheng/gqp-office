@@ -164,7 +164,6 @@ describe("doPrintNotices", () => {
     hasNumber: true,
     lineCount: 3,
     paymentChecked: true,
-    dosPreApproved: true,
   };
 
   it("has nothing to say when the DO is ready", () => {
@@ -176,12 +175,8 @@ describe("doPrintNotices", () => {
       doPrintNotices({
         ...ready,
         paymentChecked: false,
-        dosPreApproved: false,
       }),
-    ).toEqual([
-      "Payment status not checked.",
-      "DO not pre-approved by management.",
-    ]);
+    ).toEqual(["Payment status not checked."]);
   });
 
   it("says when the DO has no number or no items", () => {

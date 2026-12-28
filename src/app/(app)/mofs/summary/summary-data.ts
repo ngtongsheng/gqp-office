@@ -32,6 +32,7 @@ const mofRows = z.array(
     retention_pct: z.number().nullable(),
     invoice_no: z.string().nullable(),
     invoice_date: z.string().nullable(),
+    payment_checked: z.boolean(),
     delivery_date: z.string().nullable(),
     stage: z.enum(MOF_STAGES),
     mof_lines: z.array(
@@ -77,6 +78,7 @@ export type SummaryRow = {
   areaM2: number;
   deliveryDate: string | null;
   stage: MofStageKey;
+  paymentChecked: boolean;
 };
 
 /** Sum for the footer line: cancelled MOFs are left out. */
@@ -100,7 +102,7 @@ export async function loadSummary(): Promise<SummaryRow[]> {
     supabase
       .from("mofs")
       .select(
-        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, mof_lines(product, qty, unit, area_m2), payments(amount)",
+        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, payment_checked, mof_lines(product, qty, unit, area_m2), payments(amount)",
       )
       .order("loa_date", { ascending: false })
       .order("mof_no", { ascending: false }),
@@ -170,6 +172,7 @@ export async function loadSummary(): Promise<SummaryRow[]> {
       ),
       deliveryDate: row.delivery_date,
       stage: row.stage,
+      paymentChecked: row.payment_checked,
     };
   });
 }

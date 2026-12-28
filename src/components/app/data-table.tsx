@@ -27,6 +27,8 @@ type DataTableProps<Row> = {
   empty?: ReactNode;
   /** Extra classes for one row, e.g. a tint for a row that needs attention. */
   rowClassName?: (row: Row) => string | undefined;
+  /** For long lists: the headings stay on top while the rows scroll under them. */
+  stickyHeader?: boolean;
 };
 
 export function DataTable<Row>({
@@ -35,15 +37,23 @@ export function DataTable<Row>({
   getRowKey,
   empty,
   rowClassName,
+  stickyHeader,
 }: DataTableProps<Row>) {
   if (rows.length === 0 && empty) {
     return <div className="rounded-xl border bg-card">{empty}</div>;
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border bg-card">
+    <div
+      className={cn(
+        "overflow-hidden rounded-xl border bg-card",
+        stickyHeader && "*:data-[slot=table-container]:max-h-[70dvh]",
+      )}
+    >
       <Table>
-        <TableHeader className="bg-sunk">
+        <TableHeader
+          className={cn("bg-sunk", stickyHeader && "sticky top-0 z-10")}
+        >
           <TableRow className="hover:bg-transparent">
             {columns.map((column) => (
               <TableHead

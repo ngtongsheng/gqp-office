@@ -162,10 +162,9 @@ const mofColumns = (form: MofForm) => ({
   delivery_date: form.deliveryDate,
   stage: form.stage,
   latest_update: form.latestUpdate,
-  payment_checked: form.paymentChecked,
   approvals_in_writing: form.approvalsInWriting,
   artwork_signed_off: form.artworkSignedOff,
-  dos_pre_approved: form.dosPreApproved,
+  down_payment_received: form.downPaymentReceived,
 });
 
 const lineColumns = (line: MofLine) => ({
@@ -295,10 +294,9 @@ export async function saveMof(formData: FormData): Promise<MofResult> {
     deliveryDate: textField(formData, "deliveryDate"),
     stage: textField(formData, "stage"),
     latestUpdate: textField(formData, "latestUpdate"),
-    paymentChecked: formData.get("paymentChecked") ?? undefined,
     approvalsInWriting: formData.get("approvalsInWriting") ?? undefined,
     artworkSignedOff: formData.get("artworkSignedOff") ?? undefined,
-    dosPreApproved: formData.get("dosPreApproved") ?? undefined,
+    downPaymentReceived: formData.get("downPaymentReceived") ?? undefined,
     lines: lines.map(({ id: _id, ...line }) => line),
   });
   if (!parsed.success) {

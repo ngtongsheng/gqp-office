@@ -22,7 +22,6 @@ export type PrintableDo = {
   sitePicContact: string;
   officePic: string;
   paymentChecked: boolean;
-  dosPreApproved: boolean;
   lines: DoLine[];
 };
 
@@ -48,7 +47,6 @@ const orderRow = z.object({
     site_contact_mobile: z.string().nullable(),
     office_pic_id: z.string().nullable(),
     payment_checked: z.boolean(),
-    dos_pre_approved: z.boolean(),
     projects: z
       .object({
         contacts: z
@@ -67,7 +65,7 @@ export async function loadPrintableDo(
   const { data, error } = await supabase
     .from("delivery_orders")
     .select(
-      "mof_id, running_no, transporter, do_date, is_final, jobs!inner(scheduled_on, notes), mofs(mof_no, company_name, project_name, site_address, loa_no, quote_no, salesperson_id, site_contact_name, site_contact_mobile, office_pic_id, payment_checked, dos_pre_approved, projects(contacts(companies(address))))",
+      "mof_id, running_no, transporter, do_date, is_final, jobs!inner(scheduled_on, notes), mofs(mof_no, company_name, project_name, site_address, loa_no, quote_no, salesperson_id, site_contact_name, site_contact_mobile, office_pic_id, payment_checked, projects(contacts(companies(address))))",
     )
     .eq("job_id", jobId)
     .maybeSingle();
@@ -102,7 +100,6 @@ export async function loadPrintableDo(
     sitePicContact: mof.site_contact_mobile ?? "",
     officePic: mof.office_pic_id ? (nameOf.get(mof.office_pic_id) ?? "") : "",
     paymentChecked: mof.payment_checked,
-    dosPreApproved: mof.dos_pre_approved,
     lines: lines.get(jobId) ?? [],
   };
 }

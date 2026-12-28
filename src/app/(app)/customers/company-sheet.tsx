@@ -27,6 +27,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { formatDate } from "@/lib/format/date";
+import { AddPeopleDialog } from "./add-people-dialog";
 import type { CompanyDetail } from "./company-detail";
 import { CompanyEditDialog } from "./company-edit-dialog";
 import { ContactDialog } from "./contact-form";
@@ -98,6 +99,7 @@ export function CompanySheet({
                 canRequestOwnership={false}
               />
             )}
+            {detail.canAddPerson && <AddPeopleDialog companyId={company.id} />}
             {detail.canEdit && (
               <CompanyEditDialog company={company} team={detail.team} />
             )}

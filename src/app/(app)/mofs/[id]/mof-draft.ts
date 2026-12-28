@@ -42,7 +42,7 @@ export const mofRow = z.object({
   payment_checked: z.boolean(),
   approvals_in_writing: z.boolean(),
   artwork_signed_off: z.boolean(),
-  dos_pre_approved: z.boolean(),
+  down_payment_received: z.boolean(),
   updated_at: z.string(),
   mof_invoices: z.array(invoiceRow).default([]),
   mof_lines: z.array(
@@ -96,10 +96,9 @@ export const blankDraft = (): MofDraft => ({
   deliveryDate: "",
   stage: "pending_order",
   latestUpdate: "",
-  paymentChecked: false,
   approvalsInWriting: false,
   artworkSignedOff: false,
-  dosPreApproved: false,
+  downPaymentReceived: false,
   lines: [],
 });
 
@@ -136,10 +135,9 @@ export const draftFromMof = (row: z.infer<typeof mofRow>): MofDraft => ({
   deliveryDate: blankIfNull(row.delivery_date),
   stage: row.stage,
   latestUpdate: blankIfNull(row.latest_update),
-  paymentChecked: row.payment_checked,
   approvalsInWriting: row.approvals_in_writing,
   artworkSignedOff: row.artwork_signed_off,
-  dosPreApproved: row.dos_pre_approved,
+  downPaymentReceived: row.down_payment_received,
   lines: [...row.mof_lines]
     .sort((a, b) => a.created_at.localeCompare(b.created_at))
     .map((line) => ({

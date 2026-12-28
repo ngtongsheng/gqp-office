@@ -51,14 +51,13 @@ export const LineUnitLabel: Record<LineUnit, string> = {
   m: "m",
 };
 
-/** The four checks ticked before an order proceeds, keyed by their column names. */
+/** The checks ticked before an order proceeds, keyed by their column names. */
 export const PreProceedCheckLabel = {
-  paymentChecked:
-    "Payment status checked before delivery (no delivery without payment unless pre-approval signed by VL)",
-  approvalsInWriting: "All approvals confirmed in writing",
+  approvalsInWriting: "PO / order confirmation received from client",
   artworkSignedOff:
-    "Artwork / shop drawing signed off by client before fabrication",
-  dosPreApproved: "Every DO pre-approved by management before delivery",
+    "Artwork / shop drawing signed off by client (if applicable)",
+  downPaymentReceived:
+    "Down payment received before proceeding with the order (if applicable)",
 } as const;
 
 // A blank select posts "".
@@ -159,10 +158,9 @@ export const mofFormSchema = z
     deliveryDate: optionalDate("Choose a valid delivery date."),
     stage: MofStage,
     latestUpdate: optionalText(300),
-    paymentChecked: tick,
     approvalsInWriting: tick,
     artworkSignedOff: tick,
-    dosPreApproved: tick,
+    downPaymentReceived: tick,
     lines: z.array(mofLineSchema).min(1, "Add at least one product line."),
   })
   .refine(

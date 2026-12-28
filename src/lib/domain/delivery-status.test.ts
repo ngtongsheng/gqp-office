@@ -89,14 +89,9 @@ describe("isDoRunningNo", () => {
 
 describe("missingDeliveryChecks", () => {
   it("lists what is not yet ticked on the MOF", () => {
-    expect(
-      missingDeliveryChecks({ paymentChecked: false, dosPreApproved: false }),
-    ).toEqual([
+    expect(missingDeliveryChecks({ paymentChecked: false })).toEqual([
       "payment status not checked",
-      "DO not pre-approved by management",
     ]);
-    expect(
-      missingDeliveryChecks({ paymentChecked: true, dosPreApproved: true }),
-    ).toEqual([]);
+    expect(missingDeliveryChecks({ paymentChecked: true })).toEqual([]);
   });
 });

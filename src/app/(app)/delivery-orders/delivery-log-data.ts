@@ -34,6 +34,7 @@ export type DeliveryLogRow = {
   isFinal: boolean;
   passedToSupplier: boolean;
   signedReturned: boolean;
+  paymentChecked: boolean;
   items: string;
   remarks: string;
   /** "DO 2 of 3" when the MOF has several numbered DOs. */
@@ -71,6 +72,7 @@ const logRows = z.array(
         company_name: z.string(),
         project_name: z.string(),
         scope: JobScope,
+        payment_checked: z.boolean(),
       })
       .nullable(),
   }),
@@ -120,7 +122,7 @@ export async function loadDeliveryLog(): Promise<{
     supabase
       .from("delivery_orders")
       .select(
-        "job_id, mof_id, running_no, transporter, do_date, items, is_final, passed_to_supplier, signed_returned, jobs!inner(status, scheduled_on, notes), mofs(mof_no, company_name, project_name, scope)",
+        "job_id, mof_id, running_no, transporter, do_date, items, is_final, passed_to_supplier, signed_returned, jobs!inner(status, scheduled_on, notes), mofs(mof_no, company_name, project_name, scope, payment_checked)",
       ),
     supabase
       .from("cancelled_delivery_order_numbers")
@@ -181,6 +183,7 @@ export async function loadDeliveryLog(): Promise<{
         isFinal: order.is_final,
         passedToSupplier: order.passed_to_supplier,
         signedReturned: order.signed_returned,
+        paymentChecked: order.mofs.payment_checked,
         items: order.items ?? "",
         remarks: order.jobs.notes ?? "",
         position:

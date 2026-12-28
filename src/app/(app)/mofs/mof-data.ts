@@ -28,10 +28,9 @@ const mofRows = z.array(
     delivery_date: z.string().nullable(),
     stage: MofStage,
     latest_update: z.string().nullable(),
-    payment_checked: z.boolean(),
     approvals_in_writing: z.boolean(),
     artwork_signed_off: z.boolean(),
-    dos_pre_approved: z.boolean(),
+    down_payment_received: z.boolean(),
     mof_lines: z.array(
       z.object({
         stock_type: StockType,
@@ -69,7 +68,7 @@ export async function loadRegister(): Promise<RegisterRow[]> {
     supabase
       .from("mofs")
       .select(
-        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, contract_sum, vo_amount, delivery_date, stage, latest_update, payment_checked, approvals_in_writing, artwork_signed_off, dos_pre_approved, mof_lines(stock_type, qty, unit, area_m2), supplier_pos(status)",
+        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, contract_sum, vo_amount, delivery_date, stage, latest_update, approvals_in_writing, artwork_signed_off, down_payment_received, mof_lines(stock_type, qty, unit, area_m2), supplier_pos(status)",
       )
       .order("loa_date", { ascending: false })
       .order("mof_no", { ascending: false }),
@@ -110,10 +109,9 @@ export async function loadRegister(): Promise<RegisterRow[]> {
       stage: row.stage,
       latestUpdate: row.latest_update,
       ticks: [
-        row.payment_checked,
         row.approvals_in_writing,
         row.artwork_signed_off,
-        row.dos_pre_approved,
+        row.down_payment_received,
       ].filter(Boolean).length,
       missingSupplierPo:
         !isFinalStage(row.stage) &&
