@@ -198,6 +198,7 @@ const DEFAULT_NAV: Record<string, { person: Viewer; keys: PageKey[] }> = {
     keys: [
       "dash",
       "inst",
+      "do",
       "site",
       "stock",
       "tuft",
@@ -431,7 +432,13 @@ describe("Delivery orders", () => {
     navPagesFor(person, overrides).find((entry) => entry.key === "do");
 
   it("opens by default for the MD, directors, sales support and accounts", () => {
-    for (const role of ["md", "director", "support", "accounts"] as const) {
+    for (const role of [
+      "md",
+      "director",
+      "support",
+      "accounts",
+      "ssup",
+    ] as const) {
       expect(page(viewer(role))).toEqual({
         key: "do",
         label: "Delivery orders",
@@ -446,7 +453,6 @@ describe("Delivery orders", () => {
       "bd",
       "sales",
       "site",
-      "ssup",
       "designer",
       "marketing",
     ] as const) {

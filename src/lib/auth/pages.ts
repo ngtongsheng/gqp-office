@@ -327,7 +327,17 @@ const ROLE_PAGES: Record<RoleKey, readonly PageKey[]> = {
   arrange: [...SALES_PAGES, "rep"],
   accounts: [...SALES_PAGES, "rep", "drep", "mkt", "hr"],
   site: ["today", "inst", "site", "srep", "claims", "tasks", "leave"],
-  ssup: ["dash", "inst", "site", "stock", "tuft", "mkt", "tasks", "leave"],
+  ssup: [
+    "dash",
+    "inst",
+    "do",
+    "site",
+    "stock",
+    "tuft",
+    "mkt",
+    "tasks",
+    "leave",
+  ],
   designer: ["dash", "tuft", "tasks", "leave"],
   marketing: ["dash", "mkt", "tasks", "site", "stock", "tuft", "leave"],
   support: [

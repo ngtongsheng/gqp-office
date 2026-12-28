@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import {
   Table,
   TableBody,
@@ -29,6 +29,8 @@ type DataTableProps<Row> = {
   rowClassName?: (row: Row) => string | undefined;
   /** For long lists: the headings stay on top while the rows scroll under them. */
   stickyHeader?: boolean;
+  /** A heading row wherever the key changes; rows of one group must already sit together. */
+  groupBy?: { key: (row: Row) => string; header: (row: Row) => ReactNode };
 };
 
 export function DataTable<Row>({
@@ -38,6 +40,7 @@ export function DataTable<Row>({
   empty,
   rowClassName,
   stickyHeader,
+  groupBy,
 }: DataTableProps<Row>) {
   if (rows.length === 0 && empty) {
     return <div className="rounded-xl border bg-card">{empty}</div>;
@@ -70,25 +73,33 @@ export function DataTable<Row>({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {rows.map((row) => (
-            <TableRow
-              key={getRowKey(row)}
-              className={cn("hover:bg-sunk", rowClassName?.(row))}
-            >
-              {columns.map((column) => (
-                <TableCell
-                  key={column.key}
-                  className={cn(
-                    "px-3.5 py-2.5",
-                    column.numeric &&
-                      "text-right font-mono whitespace-nowrap tabular-nums",
-                    column.className,
-                  )}
-                >
-                  {column.cell(row)}
-                </TableCell>
-              ))}
-            </TableRow>
+          {rows.map((row, index) => (
+            <Fragment key={getRowKey(row)}>
+              {groupBy &&
+                (index === 0 ||
+                  groupBy.key(rows[index - 1] as Row) !== groupBy.key(row)) && (
+                  <TableRow className="bg-sunk hover:bg-sunk">
+                    <TableCell colSpan={columns.length} className="px-3.5 py-2">
+                      {groupBy.header(row)}
+                    </TableCell>
+                  </TableRow>
+                )}
+              <TableRow className={cn("hover:bg-sunk", rowClassName?.(row))}>
+                {columns.map((column) => (
+                  <TableCell
+                    key={column.key}
+                    className={cn(
+                      "px-3.5 py-2.5",
+                      column.numeric &&
+                        "text-right font-mono whitespace-nowrap tabular-nums",
+                      column.className,
+                    )}
+                  >
+                    {column.cell(row)}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </Fragment>
           ))}
         </TableBody>
       </Table>

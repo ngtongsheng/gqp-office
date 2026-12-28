@@ -133,6 +133,16 @@ export const bmInstallation: Dictionary = {
   "Payment checked": "Bayaran disemak",
   "Payment status is checked before delivery: no delivery without payment unless pre-approval is signed by VL.":
     "Status bayaran disemak sebelum penghantaran: tiada penghantaran tanpa bayaran kecuali pra-kelulusan ditandatangani VL.",
+  "Delivery details": "Butiran penghantaran",
+  "Delivery details saved.": "Butiran penghantaran disimpan.",
+  "Bill to address": "Alamat bil",
+  "This MOF is not linked to a customer, so there is nowhere to save an address.":
+    "MOF ini tidak dipautkan kepada pelanggan, jadi tiada tempat untuk menyimpan alamat.",
+  "Site contact": "Orang hubungan tapak",
+  "Site contact phone": "Telefon tapak",
+  "Office PIC": "PIC pejabat",
+  "Client PO no.": "No. PO pelanggan",
+  "Items and remarks": "Barang dan catatan",
   "Deliver all remaining": "Hantar semua baki",
   "On this DO": "Pada DO ini",
   "More than what is left on the MOF.": "Lebih daripada baki pada MOF.",

@@ -133,7 +133,7 @@ export async function saveContact(
         rating: textField(formData, "rating"),
         accountType: "",
         passedBy: "",
-        address: "",
+        address: textField(formData, "newCompanyAddress"),
         notes: "",
       })
     : null;
@@ -237,6 +237,7 @@ export async function saveContact(
       name: newCompany.data.name,
       company_type: newCompany.data.companyType,
       rating: newCompany.data.rating,
+      address: newCompany.data.address,
     };
   } else if (newRating?.success) {
     companyPart = { rating: newRating.data };

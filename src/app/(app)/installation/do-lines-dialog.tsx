@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import {
   type DeliveredEarlier,
   DO_PRODUCTS,
@@ -50,6 +51,7 @@ type MofRow = {
   item: OrderedProduct;
   saved: DoLine | null;
   qty: string;
+  covers: string;
 };
 
 /** An item that is not on the MOF, with all of a DO line's fields. */
@@ -131,6 +133,7 @@ function LinesForm({
       item: ordered[index] as OrderedProduct,
       saved,
       qty: saved ? String(saved.qty) : "",
+      covers: saved?.covers ?? "",
     })),
   );
   const [extraRows, setExtraRows] = useState<ExtraRow[]>(() => {
@@ -151,9 +154,9 @@ function LinesForm({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const changeMof = (key: number, qty: string) =>
+  const changeMof = (key: number, fields: Partial<MofRow>) =>
     setMofRows((current) =>
-      current.map((row) => (row.key === key ? { ...row, qty } : row)),
+      current.map((row) => (row.key === key ? { ...row, ...fields } : row)),
     );
   const changeExtra = (key: number, fields: Partial<ExtraRow>) =>
     setExtraRows((current) =>
@@ -177,7 +180,9 @@ function LinesForm({
   function save() {
     const fromMof = mofRows.flatMap((row) => {
       const qty = Number(row.qty);
-      return qty > 0 ? [doLineForMofProduct(row.item, qty, row.saved)] : [];
+      if (!(qty > 0)) return [];
+      const line = doLineForMofProduct(row.item, qty, row.saved);
+      return [{ ...line, covers: row.covers }];
     });
     const extras = extraRows.map(({ key: _key, qty, ...row }) => ({
       ...row,
@@ -247,7 +252,9 @@ function LinesForm({
                   className="font-mono"
                   aria-label={`${t("On this DO")}: ${mofItemName(row.item)}`}
                   value={row.qty}
-                  onChange={(event) => changeMof(row.key, event.target.value)}
+                  onChange={(event) =>
+                    changeMof(row.key, { qty: event.target.value })
+                  }
                 />
                 <span className="text-sm text-muted-foreground">{unit}</span>
               </div>
@@ -256,6 +263,18 @@ function LinesForm({
                   {t("More than what is left on the MOF.")}
                 </p>
               )}
+            </div>
+            <div className="sm:col-span-3">
+              <FieldLabel className="text-xs">{t("Details")}</FieldLabel>
+              <Textarea
+                rows={3}
+                aria-label={`${t("Details")}: ${mofItemName(row.item)}`}
+                value={row.covers}
+                onChange={(event) =>
+                  changeMof(row.key, { covers: event.target.value })
+                }
+                maxLength={200}
+              />
             </div>
           </div>
         );
@@ -270,7 +289,7 @@ function LinesForm({
           key={row.key}
           className="grid grid-cols-2 gap-2 rounded-lg border p-2 sm:grid-cols-12"
         >
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-3">
             <FieldLabel className="text-xs">{t("Product")}</FieldLabel>
             <Select
               value={row.product}
@@ -292,7 +311,7 @@ function LinesForm({
               </SelectContent>
             </Select>
           </div>
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-3">
             <FieldLabel className="text-xs">{t("Item code")}</FieldLabel>
             <Input
               value={row.code}
@@ -303,18 +322,7 @@ function LinesForm({
               maxLength={40}
             />
           </div>
-          <div className="col-span-2 sm:col-span-3">
-            <FieldLabel className="text-xs">{t("Description")}</FieldLabel>
-            <Input
-              value={row.description}
-              onChange={(event) =>
-                changeExtra(row.key, { description: event.target.value })
-              }
-              placeholder={t("e.g. Grey 50x50")}
-              maxLength={200}
-            />
-          </div>
-          <div className="sm:col-span-1">
+          <div className="sm:col-span-2">
             <FieldLabel className="text-xs">{t("Qty")}</FieldLabel>
             <Input
               type="number"
@@ -360,29 +368,27 @@ function LinesForm({
               <X />
             </Button>
           </div>
-          <div className="col-span-2 sm:col-span-6">
-            <FieldLabel className="text-xs">
-              {t("Covers (optional)")}
-            </FieldLabel>
-            <Input
+          <div className="col-span-2 sm:col-span-12">
+            <FieldLabel className="text-xs">{t("Description")}</FieldLabel>
+            <Textarea
+              rows={3}
+              value={row.description}
+              onChange={(event) =>
+                changeExtra(row.key, { description: event.target.value })
+              }
+              placeholder={t("e.g. Grey 50x50")}
+              maxLength={200}
+            />
+          </div>
+          <div className="col-span-2 sm:col-span-12">
+            <FieldLabel className="text-xs">{t("Details")}</FieldLabel>
+            <Textarea
+              rows={3}
               value={row.covers}
               onChange={(event) =>
                 changeExtra(row.key, { covers: event.target.value })
               }
-              placeholder={t("e.g. 1550 sqft")}
-              maxLength={60}
-            />
-          </div>
-          <div className="col-span-2 sm:col-span-6">
-            <FieldLabel className="text-xs">
-              {t("Batch / lot (optional)")}
-            </FieldLabel>
-            <Input
-              value={row.batch}
-              onChange={(event) =>
-                changeExtra(row.key, { batch: event.target.value })
-              }
-              maxLength={60}
+              maxLength={200}
             />
           </div>
         </div>

@@ -130,8 +130,12 @@ Delivery & Installation.
   can correct a number after it is issued.
 - **MOF products**: each line has a product type from a list, a product code (our SKU), stock type, supplier,
   quantity and unit. The code copies into the DO items.
-- **DO items**: product, item code, description, batch, unit, quantity and what it covers, with what was already
-  delivered on earlier DOs shown beside each product. **Copy products from the MOF** fills the list.
+- **DO items**: each product has how many go on this DO, one free **Details** box (size, packing or anything else),
+  with what was already delivered on earlier DOs beside it. **Deliver all remaining** fills the quantities.
+- **Delivery orders page**: deliveries are listed under their MOF and counted DO 1, DO 2 and so on. MD, Sales Director,
+  Purchasing and Sales support fill the DO items and **Delivery details** (bill-to address, saved on the customer;
+  site contact and phone, office PIC, client PO). Sales support changes nothing else on a DO. A new customer's company
+  address can be keyed in with the customer.
 - **Print DO**: an A4 Delivery Order with bill-to, deliver-to, client PO, salesperson, site contact, office contact,
   the items, Partial or Final, and the signature block. It warns, but does not stop you, when the MOF payment check or
   the DO pre-approval box is not ticked.

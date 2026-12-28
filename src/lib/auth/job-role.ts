@@ -117,6 +117,10 @@ export const canEditSite = (jobRole: JobRole) =>
 export const canScheduleJobs = (jobRole: JobRole) =>
   has(jobRole, ["md", "director", "support"]);
 
+/** Fills in a DO: its items and delivery details. */
+export const canPrepareDo = (jobRole: JobRole) =>
+  has(jobRole, ["md", "director", "support", "ssup"]);
+
 /** Moves a job along; a Site Supervisor only for jobs assigned to them, which the database checks. */
 export const canUpdateJobStatus = (jobRole: JobRole) =>
   canScheduleJobs(jobRole) || jobRole === "site";
