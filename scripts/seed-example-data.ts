@@ -5,6 +5,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { todayMyt } from "../src/lib/format/date.ts";
 import { assertTestCopy } from "../src/lib/supabase/test-copy.ts";
+import { resetCommissionRules } from "./example-data/commission-rules.ts";
 import { buildExampleData } from "./example-data/dataset.ts";
 import {
   insertExampleRows,
@@ -29,6 +30,7 @@ const { people, signIns } = await ensureTestUsers(supabase);
 const data = buildExampleData({ people, today: todayMyt() });
 
 await removeExampleRows(supabase, data);
+await resetCommissionRules(supabase);
 const counts = await insertExampleRows(supabase, data);
 
 console.log("Example rows added:");

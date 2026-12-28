@@ -64,6 +64,8 @@ export async function ensureTestUsers(
         sells: user.sells,
         sees_margin: user.seesMargin,
         language: user.language,
+        // Someone trying the app can change this, and the example payouts depend on it.
+        commission_mode: "standard",
         active: user.left === null,
         left_on: user.left?.on ?? null,
         left_reason: user.left?.reason ?? null,

@@ -65,6 +65,9 @@ describe("assertDevKeys", () => {
   });
 });
 
+// Windows has no owner-only file modes.
+const posix = process.platform !== "win32";
+
 describe("mergeEnvLocal", () => {
   it("keeps unrelated lines and replaces changed keys", () => {
     const path = envFile("KEEP=1\nSUPABASE_SERVICE_ROLE_KEY=old\nALSO=2\n");
@@ -80,10 +83,10 @@ describe("mergeEnvLocal", () => {
     const path = envFile();
     mergeEnvLocal(path, devKeys);
     expect(parseEnvText(readFileSync(path, "utf8"))).toEqual(devKeys);
-    expect(statSync(path).mode & 0o077).toBe(0);
+    if (posix) expect(statSync(path).mode & 0o077).toBe(0);
   });
 
-  it("tightens the mode of an existing file", () => {
+  it.runIf(posix)("tightens the mode of an existing file", () => {
     const path = envFile("KEEP=1\n");
     mergeEnvLocal(path, devKeys);
     expect(statSync(path).mode & 0o077).toBe(0);

@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { resetCommissionRules } from "../../scripts/example-data/commission-rules";
 import { buildExampleData } from "../../scripts/example-data/dataset";
 import {
   insertExampleRows,
@@ -222,6 +223,19 @@ describe("example dataset", () => {
 
     expect(await Promise.all(quoteTables.map(count))).toEqual(first);
     expect(first.every((n) => n > 0)).toBe(true);
+  });
+  it("reseeds after the team changed the commission rules", async () => {
+    const people = await addPeople();
+    const data = buildExampleData({ people, today: todayMyt() });
+    const client = sqlClient(t.db);
+    await t.db.query(
+      `insert into public.app_settings (key, value)
+       values ('commission', '{"lowMarginRatePct": {"own": 1}}')`,
+    );
+
+    await removeExampleRows(client, data);
+    await resetCommissionRules(client);
+    await insertExampleRows(client, data);
   });
   it("leaves the installation, sample and leftover rows as the database rules work them out", async () => {
     // Runs on what the previous test seeded.
