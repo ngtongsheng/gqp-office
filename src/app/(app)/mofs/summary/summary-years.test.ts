@@ -17,13 +17,12 @@ describe("summary years", () => {
     expect(summaryYears([], 2026)).toEqual([2026]);
   });
 
-  it("takes the year asked for, all years, or falls back to this year", () => {
+  it("takes the year asked for, and otherwise shows every year", () => {
     const years = [2027, 2026];
-    expect(parseSummaryYear("2027", years, 2026)).toBe(2027);
-    expect(parseSummaryYear("all", years, 2026)).toBeNull();
-    expect(parseSummaryYear("1999", years, 2026)).toBe(2026);
-    expect(parseSummaryYear("abc", years, 2026)).toBe(2026);
-    expect(parseSummaryYear(undefined, years, 2026)).toBe(2026);
+    expect(parseSummaryYear("2027", years)).toBe(2027);
+    expect(parseSummaryYear("all", years)).toBeNull();
+    expect(parseSummaryYear("1999", years)).toBeNull();
+    expect(parseSummaryYear(undefined, years)).toBeNull();
   });
 
   it("keeps only the MOFs of the year, or all of them", () => {

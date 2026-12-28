@@ -1,25 +1,27 @@
 import Link from "next/link";
 import { DataTable } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
-import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  DELIVERY_STATUS_TONE,
-  JOB_STATUS_LABEL,
-} from "@/lib/domain/delivery-status";
+import { Input } from "@/components/ui/input";
+import { JOB_STATUS_LABEL } from "@/lib/domain/delivery-status";
 import { formatDate, formatDateTime } from "@/lib/format/date";
 import type { Translate } from "@/lib/i18n/translate";
 import { DoNumberingDialog } from "../installation/do-numbering-dialog";
-import { JobScopeLabel } from "../mofs/schemas";
+import { JobDialog } from "../installation/job-form";
 import type { CancelledDoNumber, DeliveryLogRow } from "./delivery-log-data";
 import { DoEditButtons } from "./do-edit-buttons";
 import type { DoEditing } from "./do-editing-data";
 import { groupByMof } from "./group-by-mof";
 import { PaymentCheck } from "./payment-check";
+import { searchDeliveries } from "./search-deliveries";
+
+const CELL = "px-1.5 text-xs whitespace-normal align-middle";
 
 type DeliveryLogProps = {
   t: Translate;
   rows: DeliveryLogRow[];
+  /** What was typed in the search box. */
+  query: string;
   cancelled: CancelledDoNumber[];
   nextNo: string;
   today: string;
@@ -34,6 +36,7 @@ type DeliveryLogProps = {
 export function DeliveryLog({
   t,
   rows,
+  query,
   cancelled,
   nextNo,
   today,
@@ -42,6 +45,8 @@ export function DeliveryLog({
   canCheckPayment,
   editing,
 }: DeliveryLogProps) {
+  // Numbered before the search, so DO 2 stays DO 2 when it is the only one found.
+  const shown = searchDeliveries(groupByMof(rows), query);
   const notSigned = rows.filter(
     (row) => row.jobStatus === "done" && !row.signedReturned,
   ).length;
@@ -67,9 +72,22 @@ export function DeliveryLog({
           )}
         </div>
       </div>
+      <form action="/delivery-orders" className="flex gap-2">
+        <Input
+          type="search"
+          name="q"
+          defaultValue={query}
+          className="max-w-sm"
+          aria-label={t("Search deliveries")}
+          placeholder={t("DO no., MOF, company or project")}
+        />
+        <Button type="submit" variant="outline">
+          {t("Search")}
+        </Button>
+      </form>
       <DataTable
         stickyHeader
-        rows={groupByMof(rows)}
+        rows={shown}
         groupBy={{
           key: (row) => row.mofId,
           header: (row) => (
@@ -82,33 +100,41 @@ export function DeliveryLog({
               </Link>
               <span className="font-medium">{row.companyName}</span>
               <span className="text-muted-foreground">{row.projectName}</span>
-              <span className="flex items-center gap-2 text-xs">
-                {t("Payment checked")}
-                <PaymentCheck
+              {editing?.canSchedule && editing.byJob.get(row.jobId) && (
+                <JobDialog
+                  addDelivery
                   mofId={row.mofId}
                   mofNo={row.mofNo}
-                  checked={row.paymentChecked}
-                  canTick={canCheckPayment}
+                  team={editing.team}
+                  people={editing.people}
+                  defaultInstaller={
+                    editing.byJob.get(row.jobId)?.defaultInstaller ?? ""
+                  }
+                  defaultDate={today}
                 />
-              </span>
+              )}
             </div>
           ),
         }}
         getRowKey={(row) => row.jobId}
         empty={
           <EmptyState
-            title={t("No deliveries yet")}
-            description={t("A delivery appears here once it is scheduled.")}
+            title={t(query ? "No delivery found" : "No deliveries yet")}
+            description={t(
+              query
+                ? "Try another DO no., MOF, company or project."
+                : "A delivery appears here once it is scheduled.",
+            )}
           />
         }
-        // Related details share a column so the table fits a laptop screen.
+        // One line per DO, like the company's spreadsheet.
         columns={[
           {
             key: "doNo",
-            className: "px-2",
+            className: CELL,
             header: t("DO no."),
             cell: (row) => (
-              <div className="flex flex-col">
+              <div className="flex flex-col whitespace-nowrap">
                 {row.doNo ? (
                   <span className="font-mono font-medium">{row.doNo}</span>
                 ) : (
@@ -116,82 +142,64 @@ export function DeliveryLog({
                     {t("No DO no. yet")}
                   </span>
                 )}
-                <span className="text-xs text-muted-foreground">
-                  DO {row.nth}
-                </span>
-              </div>
-            ),
-          },
-          {
-            key: "items",
-            className: "px-2",
-            header: t("Items and remarks"),
-            cell: (row) => (
-              <div className="flex min-w-24 flex-col whitespace-normal">
-                <span>{row.items || "–"}</span>
-                {row.remarks && (
-                  <span className="text-xs text-muted-foreground">
-                    {row.remarks}
-                  </span>
-                )}
+                <span className="text-muted-foreground">DO {row.nth}</span>
               </div>
             ),
           },
           {
             key: "doDate",
-            className: "px-2",
+            className: CELL,
             header: t("DO date"),
-            numeric: true,
             cell: (row) => (
-              <div className="flex flex-col items-end gap-1">
-                <span>{formatDate(row.doDate)}</span>
-                {row.jobStatus !== "done" && (
-                  <StatusBadge tone="info">
-                    {t(JOB_STATUS_LABEL[row.jobStatus])}
-                  </StatusBadge>
-                )}
-                <StatusBadge tone={DELIVERY_STATUS_TONE[row.delivery.state]}>
-                  {t(row.delivery.label)}
-                </StatusBadge>
+              <div className="flex flex-col items-start whitespace-nowrap">
+                <span className="font-mono tabular-nums">
+                  {formatDate(row.doDate)}
+                </span>
+                <span className="text-muted-foreground">
+                  {t(
+                    row.jobStatus === "done"
+                      ? row.delivery.label
+                      : JOB_STATUS_LABEL[row.jobStatus],
+                  )}
+                </span>
               </div>
             ),
           },
           {
             key: "transporter",
-            className: "px-2",
+            className: `${CELL} w-full`,
             header: t("Transporter"),
             cell: (row) => (
-              <div className="flex max-w-32 flex-col items-start gap-1 whitespace-normal">
+              <div className="flex flex-col items-start">
                 <span>{row.transporter || "–"}</span>
-                <span className="text-xs text-muted-foreground">
-                  {JobScopeLabel[row.scope]}
-                </span>
-                <StatusBadge tone={row.isFinal ? "good" : "warn"}>
+                <span className="text-muted-foreground">
                   {row.isFinal ? t("Full / final") : t("Partial")}
-                </StatusBadge>
-                <span className="text-xs text-muted-foreground">
-                  {t("DO passed to supplier")}:{" "}
-                  {row.passedToSupplier ? t("Yes") : t("No")}
                 </span>
-                {row.jobStatus === "done" && !row.signedReturned ? (
-                  <StatusBadge tone="bad">
-                    {t("DO signed & returned")}: {t("No")}
-                  </StatusBadge>
-                ) : (
-                  <span className="text-xs text-muted-foreground">
-                    {t("DO signed & returned")}:{" "}
-                    {row.signedReturned ? t("Yes") : "–"}
-                  </span>
+                {row.jobStatus === "done" && !row.signedReturned && (
+                  <span className="text-bad">{t("Not signed")}</span>
                 )}
               </div>
             ),
           },
           {
-            key: "print",
-            className: "px-2",
+            key: "payment",
+            className: `${CELL} text-center`,
+            header: t("Payment checked / approved"),
+            cell: (row) => (
+              <PaymentCheck
+                jobId={row.jobId}
+                name={row.doNo || `${row.mofNo} DO ${row.nth}`}
+                checked={row.paymentChecked}
+                canTick={canCheckPayment}
+              />
+            ),
+          },
+          {
+            key: "actions",
+            className: CELL,
             header: "",
             cell: (row) => (
-              <div className="flex flex-col items-stretch gap-1">
+              <div className="flex justify-end gap-1">
                 {row.doNo && (
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/installation/do/${row.jobId}`}>
@@ -200,7 +208,11 @@ export function DeliveryLog({
                   </Button>
                 )}
                 {editing && (
-                  <DoEditButtons editing={editing} jobId={row.jobId} />
+                  <DoEditButtons
+                    editing={editing}
+                    jobId={row.jobId}
+                    name={row.doNo || `${row.mofNo} DO ${row.nth}`}
+                  />
                 )}
               </div>
             ),

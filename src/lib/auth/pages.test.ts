@@ -198,6 +198,7 @@ const DEFAULT_NAV: Record<string, { person: Viewer; keys: PageKey[] }> = {
     keys: [
       "dash",
       "inst",
+      "mof",
       "do",
       "site",
       "stock",

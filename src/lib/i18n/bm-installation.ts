@@ -142,9 +142,16 @@ export const bmInstallation: Dictionary = {
   "Site contact phone": "Telefon tapak",
   "Office PIC": "PIC pejabat",
   "Client PO no.": "No. PO pelanggan",
-  "Items and remarks": "Barang dan catatan",
+  "Add DO": "Tambah DO",
+  "Search deliveries": "Cari penghantaran",
+  "DO no., MOF, company or project": "No. DO, MOF, syarikat atau projek",
+  Search: "Cari",
+  "No delivery found": "Tiada penghantaran dijumpai",
+  "Try another DO no., MOF, company or project.":
+    "Cuba no. DO, MOF, syarikat atau projek lain.",
   "Deliver all remaining": "Hantar semua baki",
   "On this DO": "Pada DO ini",
   "More than what is left on the MOF.": "Lebih daripada baki pada MOF.",
   "Other items (not on the MOF)": "Item lain (tiada pada MOF)",
+  "Delivery date": "Tarikh penghantaran",
 };

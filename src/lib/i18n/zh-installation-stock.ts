@@ -58,7 +58,12 @@ export const zhInstallationStock: Dictionary = {
   "Site contact phone": "现场联络电话",
   "Office PIC": "办公室负责人",
   "Client PO no.": "客户 PO 号",
-  "Items and remarks": "货品和备注",
+  "Add DO": "添加 DO",
+  "Search deliveries": "搜索送货",
+  "DO no., MOF, company or project": "DO 号、MOF、公司或项目",
+  "No delivery found": "找不到送货",
+  "Try another DO no., MOF, company or project.":
+    "试试其他 DO 号、MOF、公司或项目。",
   "Deliver all remaining": "填入全部剩余数量",
   "Delivered on earlier DOs:": "之前的 DO 已送:",
   "Save items": "保存项目",
@@ -124,6 +129,8 @@ export const zhInstallationStock: Dictionary = {
   ". Tick these on the MOF first.": "。请先在 MOF 勾选这些。",
   "Start date": "开始日期",
   "End date": "结束日期",
+  "Delivery date": "送货日期",
+  "Not signed": "未签收",
   Time: "时间",
   Team: "团队",
   "Not decided yet": "还没决定",
@@ -141,8 +148,6 @@ export const zhInstallationStock: Dictionary = {
     "后面，保存时才发出，所以不会两个人拿到同一个编号。",
   Transporter: "运输公司",
   "DO date": "DO 日期",
-  "Left empty, the job's start date is printed.":
-    "留空的话，会打印工作的开始日期。",
   "Delivered on": "送达日期",
   "Final delivery (all items delivered)": "最后一次送货(全部送齐)",
   "DO passed to supplier (supplier delivers straight to site)":

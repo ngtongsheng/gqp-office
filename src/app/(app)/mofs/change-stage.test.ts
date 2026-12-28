@@ -30,7 +30,10 @@ const profile = (jobRole: Profile["jobRole"]): Profile => ({
   language: "en",
 });
 
-type Current = { stage: string; payment_checked: boolean } | null;
+type Current = {
+  stage: string;
+  delivery_orders: { payment_checked: boolean }[];
+} | null;
 
 function fakeSupabase(
   current: Current,
@@ -62,7 +65,10 @@ describe("changeMofStage", () => {
   });
 
   it("moves the MOF to the chosen stage", async () => {
-    const sent = fakeSupabase({ stage: "ordered", payment_checked: false });
+    const sent = fakeSupabase({
+      stage: "ordered",
+      delivery_orders: [{ payment_checked: false }],
+    });
     const result = await changeMofStage(MOF, "in_production");
     expect(result).toEqual({ error: null });
     expect(sent()).toEqual({ stage: "in_production" });
@@ -71,7 +77,7 @@ describe("changeMofStage", () => {
   it("warns, but still moves, when payment was not checked before delivery", async () => {
     const sent = fakeSupabase({
       stage: "pending_delivery",
-      payment_checked: false,
+      delivery_orders: [{ payment_checked: true }, { payment_checked: false }],
     });
     const result = await changeMofStage(MOF, "delivered_installing");
     expect(result.error).toBeNull();
@@ -80,7 +86,10 @@ describe("changeMofStage", () => {
   });
 
   it("does not move a closed MOF", async () => {
-    const sent = fakeSupabase({ stage: "closed", payment_checked: true });
+    const sent = fakeSupabase({
+      stage: "closed",
+      delivery_orders: [{ payment_checked: true }],
+    });
     const result = await changeMofStage(MOF, "ordered");
     expect(result.error).toMatch(/can't move/);
     expect(sent()).toBeUndefined();
@@ -88,20 +97,29 @@ describe("changeMofStage", () => {
 
   it("refuses anyone who does not keep the register", async () => {
     vi.mocked(getCurrentProfile).mockResolvedValue(profile("bd"));
-    const sent = fakeSupabase({ stage: "ordered", payment_checked: false });
+    const sent = fakeSupabase({
+      stage: "ordered",
+      delivery_orders: [{ payment_checked: false }],
+    });
     const result = await changeMofStage(MOF, "shipping");
     expect(result.error).toMatch(/Only the MD/);
     expect(sent()).toBeUndefined();
   });
 
   it("says so when the database lets no row change", async () => {
-    fakeSupabase({ stage: "ordered", payment_checked: false }, []);
+    fakeSupabase(
+      { stage: "ordered", delivery_orders: [{ payment_checked: false }] },
+      [],
+    );
     const result = await changeMofStage(MOF, "shipping");
     expect(result.error).toMatch(/Only the MD/);
   });
 
   it("rejects an unknown stage or MOF before touching the database", async () => {
-    const sent = fakeSupabase({ stage: "ordered", payment_checked: false });
+    const sent = fakeSupabase({
+      stage: "ordered",
+      delivery_orders: [{ payment_checked: false }],
+    });
     expect((await changeMofStage(MOF, "won")).error).toMatch(/Reload/);
     expect((await changeMofStage("nope", "shipping")).error).toMatch(/Reload/);
     expect(sent()).toBeUndefined();

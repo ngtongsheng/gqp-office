@@ -209,10 +209,11 @@ const PAGES: Record<PageKey, Page> = {
   mof: {
     key: "mof",
     matrixLabel: "MOF Register / My Sales",
+    // Only the salespeople are limited to their own orders.
     label: (viewer) =>
-      isManager(viewer.jobRole) || viewer.jobRole === "support"
-        ? "MOF Register"
-        : "My Sales",
+      viewer.jobRole === "sales" || viewer.jobRole === "bd"
+        ? "My Sales"
+        : "MOF Register",
     href: fixed("/mofs"),
     group: "main",
     built: true,
@@ -330,6 +331,7 @@ const ROLE_PAGES: Record<RoleKey, readonly PageKey[]> = {
   ssup: [
     "dash",
     "inst",
+    "mof",
     "do",
     "site",
     "stock",

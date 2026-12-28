@@ -17,7 +17,6 @@ const calendarJobRows = z.array(
       company_name: z.string(),
       project_name: z.string(),
       installer_name: z.string().nullable(),
-      payment_checked: z.boolean(),
     }),
   }),
 );
@@ -29,7 +28,6 @@ export type CalendarJob = JobRow & {
   projectName: string;
   /** The installer named on the MOF, offered when the job is edited. */
   mofInstaller: string;
-  paymentChecked: boolean;
 };
 
 /**
@@ -46,7 +44,7 @@ export async function loadCalendarJobs(
   let query = supabase
     .from("jobs")
     .select(
-      `${JOB_COLUMNS}, mof_id, mofs!inner(mof_no, company_name, project_name, installer_name, payment_checked)`,
+      `${JOB_COLUMNS}, mof_id, mofs!inner(mof_no, company_name, project_name, installer_name)`,
     )
     .lte("scheduled_on", to)
     .gte("ends_on", from)
@@ -85,6 +83,5 @@ export async function loadCalendarJobs(
     companyName: job.mofs.company_name,
     projectName: job.mofs.project_name,
     mofInstaller: job.mofs.installer_name ?? "",
-    paymentChecked: job.mofs.payment_checked,
   }));
 }

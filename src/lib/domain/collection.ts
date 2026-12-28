@@ -80,3 +80,27 @@ export function summariseCollection(
     tone: "warn",
   };
 }
+
+/** Days unpaid after the invoice at which Collection turns yellow, then red. */
+export const YELLOW_AFTER_DAYS = 30;
+export const RED_AFTER_DAYS = 60;
+
+export function ageingTone(days: number): StatusTone {
+  if (days > RED_AFTER_DAYS) return "bad";
+  return days > YELLOW_AFTER_DAYS ? "warn" : "neutral";
+}
+
+/** What is owed, split by how long ago it was invoiced; `days` is null with no invoice date. */
+export function ageingTotals(
+  rows: readonly { outstanding: number; days: number | null }[],
+) {
+  const owed = (keep: (days: number | null) => boolean) =>
+    sumRm(rows.filter((row) => keep(row.days)).map((row) => row.outstanding));
+  return {
+    all: owed(() => true),
+    upTo30: owed((days) => days !== null && ageingTone(days) === "neutral"),
+    over30: owed((days) => days !== null && ageingTone(days) === "warn"),
+    over60: owed((days) => days !== null && ageingTone(days) === "bad"),
+    notInvoiced: owed((days) => days === null),
+  };
+}

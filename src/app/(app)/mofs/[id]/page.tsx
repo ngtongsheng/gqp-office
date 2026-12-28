@@ -7,13 +7,13 @@ import {
   canEditRegister,
   canEditSite,
   canEnterPayments,
+  canKeyInMof,
   canScheduleJobs,
   canSeeInstallerClaims,
 } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
-import { missingDeliveryChecks } from "@/lib/domain/delivery-status";
 import { formatMobile } from "@/lib/domain/mobile";
 import { totalAreaM2 } from "@/lib/domain/mof-totals";
 import {
@@ -109,11 +109,12 @@ export default async function MofPage({
   const t = await getT(me.language);
   const { id } = await params;
   const canEdit = canEditRegister(me.jobRole);
+  const canKeyIn = canKeyInMof(me.jobRole);
   const showCost = await seesMofCost(me);
   const supabase = await createClient();
 
   if (id === NEW) {
-    if (!canEdit) redirect("/not-allowed");
+    if (!canKeyIn) redirect("/not-allowed");
     const { project } = await searchParams;
     const [team, awarded] = await Promise.all([
       getTeamDirectory(),
@@ -268,7 +269,7 @@ export default async function MofPage({
         draft={draftFromMof(mof)}
         team={team}
         awardedProjects={[]}
-        canEdit={canEdit}
+        canEdit={canKeyIn}
         cost={showCost ? (cost?.cost ?? null) : undefined}
         jobCompleted={variationOrders.jobCompleted}
       />
@@ -319,9 +320,6 @@ export default async function MofPage({
         team={team}
         people={jobPeople}
         defaultInstaller={blankIfNull(mof.installer_name)}
-        missingChecks={missingDeliveryChecks({
-          paymentChecked: mof.payment_checked,
-        })}
         canSchedule={canSchedule}
         canCorrectDoNo={me.jobRole === "md"}
         doLines={doLines}

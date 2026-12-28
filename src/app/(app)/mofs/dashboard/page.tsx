@@ -43,7 +43,7 @@ export default async function MofDashboardPage({
   const [orders, summary, projects, purchasing, inMonth, deliveries] =
     await Promise.all([
       loadDashboardOrders(),
-      loadSummary(),
+      loadSummary(true),
       loadOpenProjects(today),
       loadPurchasingFacts(today),
       loadPurchasingFacts(month),

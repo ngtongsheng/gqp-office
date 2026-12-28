@@ -1,10 +1,16 @@
 import type { NextRequest } from "next/server";
 import { requirePage } from "@/lib/auth/require-page";
 import { csvResponse } from "@/lib/format/csv-response";
-import { formatDate } from "@/lib/format/date";
+import { formatDate, todayMyt } from "@/lib/format/date";
 import { loadRegister } from "../mof-data";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "../mof-filters";
 import { MofStageLabel } from "../schemas";
+import {
+  inMonth,
+  inYear,
+  parseSummaryMonth,
+  parseSummaryYear,
+} from "../summary/summary-data";
 
 /** The MOF register as CSV: same rows as the page for this person and these filters. No costs. */
 export async function GET(request: NextRequest) {
@@ -12,7 +18,21 @@ export async function GET(request: NextRequest) {
   const filters = parseMofFilters(
     Object.fromEntries(request.nextUrl.searchParams),
   );
-  const rows = visibleMofs(await loadRegister(), me, filters);
+  const all = await loadRegister();
+  const thisYear = Number(todayMyt().slice(0, 4));
+  const year = parseSummaryYear(
+    request.nextUrl.searchParams.get("year") ?? undefined,
+    [
+      ...new Set([
+        thisYear,
+        ...all.map((row) => Number(row.loaDate.slice(0, 4))),
+      ]),
+    ],
+  );
+  const month = parseSummaryMonth(
+    request.nextUrl.searchParams.get("month") ?? undefined,
+  );
+  const rows = visibleMofs(inMonth(inYear(all, year), month), me, filters);
 
   return csvResponse(
     seesOnlyOwnMofs(me.jobRole) ? "my-sales" : "mof-register",
@@ -25,7 +45,7 @@ export async function GET(request: NextRequest) {
       "Order total (RM)",
       "Delivery",
       "Stage",
-      "Checks done (of 4)",
+      "Checks done (of 3)",
       "No supplier PO",
       "Latest update",
     ],

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { canEditRegister } from "@/lib/auth/job-role";
+import { canKeyInMof } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { canMoveStage, moveWarning } from "@/lib/domain/mof-stages";
 import { logServerError } from "@/lib/log-server-error";
@@ -11,7 +11,10 @@ import { MofStage, mofIdSchema } from "./schemas";
 
 export type StageResult = { error: string | null; warning?: string };
 
-const currentRow = z.object({ stage: MofStage, payment_checked: z.boolean() });
+const currentRow = z.object({
+  stage: MofStage,
+  delivery_orders: z.array(z.object({ payment_checked: z.boolean() })),
+});
 
 /**
  * Moves an MOF to another stage from the register. The database only lets the MD,
@@ -22,7 +25,7 @@ export async function changeMofStage(
   stage: string,
 ): Promise<StageResult> {
   const me = await requirePage("mof");
-  if (!canEditRegister(me.jobRole)) {
+  if (!canKeyInMof(me.jobRole)) {
     return {
       error: "Only the MD, Purchasing or HR & Accounts can change an MOF.",
     };
@@ -37,7 +40,7 @@ export async function changeMofStage(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("mofs")
-    .select("stage, payment_checked")
+    .select("stage, delivery_orders(payment_checked)")
     .eq("id", id.data)
     .maybeSingle();
   if (error) {
@@ -79,7 +82,7 @@ export async function changeMofStage(
   const warning = moveWarning(
     current.stage,
     next.data,
-    current.payment_checked,
+    current.delivery_orders.every((order) => order.payment_checked),
   );
   return warning ? { error: null, warning } : { error: null };
 }

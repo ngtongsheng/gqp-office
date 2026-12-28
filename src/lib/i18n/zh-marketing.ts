@@ -50,6 +50,7 @@ export const zhMarketing: Dictionary = {
   "New category": "新类别",
   "No expense here": "这里没有开销",
   Payment: "付款",
+  "Payment checked / approved": "款项已核对/批准",
   "Payment method": "付款方式",
   "Petty cash": "零用金",
   "Prepaid / deposit": "预付 / 订金",

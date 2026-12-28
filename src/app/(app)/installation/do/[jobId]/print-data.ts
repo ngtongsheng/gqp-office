@@ -31,6 +31,7 @@ const orderRow = z.object({
   transporter: z.string().nullable(),
   do_date: z.string().nullable(),
   is_final: z.boolean(),
+  payment_checked: z.boolean(),
   jobs: z.object({
     scheduled_on: z.string(),
     notes: z.string().nullable(),
@@ -46,7 +47,6 @@ const orderRow = z.object({
     site_contact_name: z.string().nullable(),
     site_contact_mobile: z.string().nullable(),
     office_pic_id: z.string().nullable(),
-    payment_checked: z.boolean(),
     projects: z
       .object({
         contacts: z
@@ -65,7 +65,7 @@ export async function loadPrintableDo(
   const { data, error } = await supabase
     .from("delivery_orders")
     .select(
-      "mof_id, running_no, transporter, do_date, is_final, jobs!inner(scheduled_on, notes), mofs(mof_no, company_name, project_name, site_address, loa_no, quote_no, salesperson_id, site_contact_name, site_contact_mobile, office_pic_id, payment_checked, projects(contacts(companies(address))))",
+      "mof_id, running_no, transporter, do_date, is_final, payment_checked, jobs!inner(scheduled_on, notes), mofs(mof_no, company_name, project_name, site_address, loa_no, quote_no, salesperson_id, site_contact_name, site_contact_mobile, office_pic_id, projects(contacts(companies(address))))",
     )
     .eq("job_id", jobId)
     .maybeSingle();
@@ -99,7 +99,7 @@ export async function loadPrintableDo(
     sitePic: mof.site_contact_name ?? "",
     sitePicContact: mof.site_contact_mobile ?? "",
     officePic: mof.office_pic_id ? (nameOf.get(mof.office_pic_id) ?? "") : "",
-    paymentChecked: mof.payment_checked,
+    paymentChecked: order.payment_checked,
     lines: lines.get(jobId) ?? [],
   };
 }

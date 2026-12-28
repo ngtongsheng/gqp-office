@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { missingDeliveryChecks } from "@/lib/domain/delivery-status";
 import { createClient } from "@/lib/supabase/server";
 import type { MofOption } from "./add-job-dialog";
 
@@ -10,7 +9,6 @@ const mofRows = z.array(
     company_name: z.string(),
     project_name: z.string(),
     installer_name: z.string().nullable(),
-    payment_checked: z.boolean(),
   }),
 );
 
@@ -19,9 +17,7 @@ export async function loadMofOptions(): Promise<MofOption[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("mofs")
-    .select(
-      "id, mof_no, company_name, project_name, installer_name, payment_checked",
-    )
+    .select("id, mof_no, company_name, project_name, installer_name")
     .not("stage", "in", "(closed,cancelled)")
     .order("mof_no", { ascending: false });
   if (error) throw new Error(`Could not load MOFs: ${error.message}`);
@@ -30,8 +26,5 @@ export async function loadMofOptions(): Promise<MofOption[]> {
     mofNo: row.mof_no,
     label: `${row.mof_no} · ${row.company_name} · ${row.project_name}`,
     installer: row.installer_name ?? "",
-    missingChecks: missingDeliveryChecks({
-      paymentChecked: row.payment_checked,
-    }),
   }));
 }

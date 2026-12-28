@@ -229,7 +229,9 @@ describe("saveMof: register a new MOF", () => {
 
     const result = await saveMof(form());
 
-    expect(result.error).toMatch(/Only the MD, Purchasing or HR & Accounts/);
+    expect(result.error).toMatch(
+      /Only the MD, Purchasing, HR & Accounts or Sales support/,
+    );
     expect(calls).toHaveLength(0);
   });
 
@@ -519,7 +521,9 @@ describe("saveMof: existing MOF", () => {
 
     const result = await saveMof(form({ mofId: MOF }));
 
-    expect(result.error).toMatch(/Only the MD, Purchasing or HR & Accounts/);
+    expect(result.error).toMatch(
+      /Only the MD, Purchasing, HR & Accounts or Sales support/,
+    );
   });
 });
 

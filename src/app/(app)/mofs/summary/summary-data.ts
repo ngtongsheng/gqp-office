@@ -1,18 +1,34 @@
 import { z } from "zod";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
-import { MOF_STAGES, type MofStageKey } from "@/lib/domain/mof-stages";
+import { DO_PRODUCTS } from "@/lib/domain/delivery-order";
+import { deliveryStatus, JOB_STATUSES } from "@/lib/domain/delivery-status";
+import {
+  isFinalStage,
+  MOF_STAGES,
+  type MofStageKey,
+} from "@/lib/domain/mof-stages";
 import {
   daysOutstanding,
   type Margin,
   marginOf,
   receivedPct,
 } from "@/lib/domain/mof-summary";
-import { orderTotal, totalAreaM2 } from "@/lib/domain/mof-totals";
+import {
+  needsSupplierPo,
+  orderTotal,
+  totalAreaM2,
+} from "@/lib/domain/mof-totals";
+import { SITE_STAGES, type SiteStage } from "@/lib/domain/site-stage";
+import {
+  hasLiveSupplierPo,
+  SUPPLIER_PO_STATUSES,
+} from "@/lib/domain/supplier-po";
+import { isUnijoy, UNIJOY } from "@/lib/domain/unijoy";
 import { todayMyt } from "@/lib/format/date";
 import { fromCents, sumRm, toCents } from "@/lib/format/money";
 import { createClient } from "@/lib/supabase/server";
 import { mofPeople } from "../mof-people";
-import { JobScope, LineUnit } from "../schemas";
+import { JobScope, LineUnit, StockType } from "../schemas";
 
 const mofRows = z.array(
   z.object({
@@ -32,18 +48,32 @@ const mofRows = z.array(
     retention_pct: z.number().nullable(),
     invoice_no: z.string().nullable(),
     invoice_date: z.string().nullable(),
-    payment_checked: z.boolean(),
+    delivery_orders: z.array(
+      z.object({
+        payment_checked: z.boolean(),
+        is_final: z.boolean(),
+        jobs: z.object({ status: z.enum(JOB_STATUSES) }),
+      }),
+    ),
+    site_stage: z.enum(SITE_STAGES),
+    latest_update: z.string().nullable(),
+    approvals_in_writing: z.boolean(),
+    artwork_signed_off: z.boolean(),
+    down_payment_received: z.boolean(),
     delivery_date: z.string().nullable(),
     stage: z.enum(MOF_STAGES),
     mof_lines: z.array(
       z.object({
         product: z.string(),
+        supplier: z.string().nullable(),
+        stock_type: StockType,
         qty: z.number(),
         unit: LineUnit,
         area_m2: z.number(),
       }),
     ),
     payments: z.array(z.object({ amount: z.number() })),
+    supplier_pos: z.array(z.object({ status: z.enum(SUPPLIER_PO_STATUSES) })),
   }),
 );
 
@@ -61,8 +91,14 @@ export type SummaryRow = {
   customerContact: string | null;
   accountsContact: string | null;
   scope: z.infer<typeof JobScope>;
-  /** The product types on the MOF, e.g. "Carpet Tile, Wallpaper". */
+  /** The floor types on the MOF, without adhesive or accessories. */
   products: string;
+  siteStage: SiteStage;
+  /** How far the deliveries are, e.g. "Delivery scheduled". */
+  delivery: string;
+  /** How many of the three checks before proceeding are ticked. */
+  ticks: number;
+  latestUpdate: string | null;
   installer: string | null;
   invoice: number;
   received: number;
@@ -78,7 +114,11 @@ export type SummaryRow = {
   areaM2: number;
   deliveryDate: string | null;
   stage: MofStageKey;
-  paymentChecked: boolean;
+  dos: number;
+  /** How many of them have payment checked. */
+  dosPaymentChecked: number;
+  /** Needs a supplier PO (indent, custom made or big order) and has none yet. */
+  missingSupplierPo: boolean;
 };
 
 /** Sum for the footer line: cancelled MOFs are left out. */
@@ -93,20 +133,22 @@ export type SummaryTotals = {
 };
 
 /**
- * One line per MOF with what was invoiced, received and spent. Only call it for a person who may
- * see cost: the database hides cost and other people's payments from everyone else anyway.
+ * One line per MOF the signed-in person can see, newest first. Cost is read only for a person who
+ * may see it; without it every cost and margin is null.
  */
-export async function loadSummary(): Promise<SummaryRow[]> {
+export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
   const supabase = await createClient();
   const [mofsResult, costsResult, team] = await Promise.all([
     supabase
       .from("mofs")
       .select(
-        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, payment_checked, mof_lines(product, qty, unit, area_m2), payments(amount)",
+        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, delivery_orders(payment_checked, is_final, jobs!inner(status)), site_stage, latest_update, approvals_in_writing, artwork_signed_off, down_payment_received, mof_lines(product, supplier, stock_type, qty, unit, area_m2), payments(amount), supplier_pos(status)",
       )
       .order("loa_date", { ascending: false })
       .order("mof_no", { ascending: false }),
-    supabase.from("mof_cost_totals").select("mof_id, cost"),
+    seesCost
+      ? supabase.from("mof_cost_totals").select("mof_id, cost")
+      : { data: [], error: null },
     getTeamDirectory(),
   ]);
   if (mofsResult.error) {
@@ -131,6 +173,12 @@ export async function loadSummary(): Promise<SummaryRow[]> {
       Math.max(0, toCents(invoice) - toCents(received)),
     );
     const cost = costOf.get(row.id) ?? null;
+    const lines = row.mof_lines.map((line) => ({
+      stockType: line.stock_type,
+      qty: line.qty,
+      unit: line.unit,
+      areaM2: line.area_m2,
+    }));
     return {
       id: row.id,
       mofNo: row.mof_no,
@@ -149,9 +197,20 @@ export async function loadSummary(): Promise<SummaryRow[]> {
       customerContact: row.customer_contact,
       accountsContact: row.accounts_contact,
       scope: row.scope,
-      products: [...new Set(row.mof_lines.map((line) => line.product))].join(
-        ", ",
-      ),
+      products: mainProducts(row.mof_lines),
+      siteStage: row.site_stage,
+      delivery: deliveryStatus(
+        row.delivery_orders.map((order) => ({
+          status: order.jobs.status,
+          isFinal: order.is_final,
+        })),
+      ).label,
+      ticks: [
+        row.approvals_in_writing,
+        row.artwork_signed_off,
+        row.down_payment_received,
+      ].filter(Boolean).length,
+      latestUpdate: row.latest_update,
       installer: row.installer_name,
       invoice,
       received,
@@ -163,16 +222,16 @@ export async function loadSummary(): Promise<SummaryRow[]> {
       daysOutstanding: daysOutstanding(row.invoice_date, balance, today),
       cost,
       margin: cost === null ? null : marginOf(invoice, cost),
-      areaM2: totalAreaM2(
-        row.mof_lines.map((line) => ({
-          qty: line.qty,
-          unit: line.unit,
-          areaM2: line.area_m2,
-        })),
-      ),
+      areaM2: totalAreaM2(lines),
+      missingSupplierPo:
+        !isFinalStage(row.stage) &&
+        needsSupplierPo(lines, totalAreaM2(lines)) &&
+        !hasLiveSupplierPo(row.supplier_pos),
       deliveryDate: row.delivery_date,
       stage: row.stage,
-      paymentChecked: row.payment_checked,
+      dos: row.delivery_orders.length,
+      dosPaymentChecked: row.delivery_orders.filter((o) => o.payment_checked)
+        .length,
     };
   });
 }
@@ -190,22 +249,20 @@ export function summaryYears(
   ].sort((a, b) => b - a);
 }
 
-/** The year asked for ("all" for every year); anything else falls back to this year. */
+/** The year asked for; anything else means every year, so no open order drops off the list. */
 export function parseSummaryYear(
   asked: string | string[] | undefined,
   years: readonly number[],
-  thisYear: number,
 ): number | null {
-  if (asked === "all") return null;
   const year = Number(asked);
-  return years.includes(year) ? year : thisYear;
+  return years.includes(year) ? year : null;
 }
 
 /** The MOFs registered (by LOA date) in a year; every MOF when no year is chosen. */
-export function inYear(
-  rows: readonly SummaryRow[],
+export function inYear<Row extends { loaDate: string }>(
+  rows: readonly Row[],
   year: number | null,
-): SummaryRow[] {
+): Row[] {
   return year === null
     ? [...rows]
     : rows.filter((row) => row.loaDate.startsWith(`${year}-`));
@@ -227,4 +284,97 @@ export function summaryTotals(rows: readonly SummaryRow[]): SummaryTotals {
     margin,
     marginPct,
   };
+}
+
+/** "Yes" when every DO has payment checked, "1 of 3" when some do; "–" with no DO yet. */
+export function paymentCheckedText(row: {
+  dos: number;
+  dosPaymentChecked: number;
+}): string {
+  if (row.dos === 0) return "–";
+  if (row.dosPaymentChecked === row.dos) return "Yes";
+  if (row.dosPaymentChecked === 0) return "No";
+  return `${row.dosPaymentChecked} of ${row.dos}`;
+}
+
+export const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+] as const;
+
+/** "03" for March, as it appears in a date. */
+export const monthValue = (index: number) => String(index + 1).padStart(2, "0");
+
+/** The month asked for; anything else means every month. */
+export function parseSummaryMonth(
+  asked: string | string[] | undefined,
+): string | null {
+  const known = MONTHS.map((_, index) => monthValue(index));
+  return typeof asked === "string" && known.includes(asked) ? asked : null;
+}
+
+export function inMonth<Row extends { loaDate: string }>(
+  rows: readonly Row[],
+  month: string | null,
+): Row[] {
+  return month === null
+    ? [...rows]
+    : rows.filter((row) => row.loaDate.slice(5, 7) === month);
+}
+
+/** Where the money stands, in words. */
+export function paymentStatus(
+  row: Pick<SummaryRow, "invoice" | "received" | "receivedPct" | "invoiceDate">,
+): { label: string; tone: "good" | "warn" | "bad" | "neutral" } {
+  if (row.invoice > 0 && row.received >= row.invoice) {
+    return { label: "Paid in full", tone: "good" };
+  }
+  if (row.received > 0) {
+    return { label: `Part paid ${row.receivedPct ?? 0}%`, tone: "warn" };
+  }
+  return row.invoiceDate === null
+    ? { label: "Not invoiced yet", tone: "neutral" }
+    : { label: "Not paid", tone: "bad" };
+}
+
+/** Extras that go with a floor, not worth a place on the summary. */
+const EXTRAS = ["adhesive", "accessory", "underlay"];
+
+/** Words in products keyed before the list, and the listed type each one means. */
+const OLDER_NAMES = [
+  ["vinyl plank", "Vinyl Tile"],
+  ["broadloom", "Carpet Roll"],
+] as const;
+
+/**
+ * The floor types on an order, e.g. "Carpet Tile (Unijoy), Carpet Roll": no adhesive or
+ * accessories, and no brand or colour. A type with any Unijoy line says so. A product typed freely
+ * that names no listed type is shown as it is.
+ */
+export function mainProducts(
+  lines: readonly { product: string; supplier: string | null }[],
+): string {
+  const types = new Map<string, boolean>();
+  for (const { product, supplier } of lines) {
+    const text = product.toLowerCase();
+    if (EXTRAS.some((extra) => text.includes(extra))) continue;
+    const type =
+      DO_PRODUCTS.find((listed) => text.includes(listed.toLowerCase())) ??
+      OLDER_NAMES.find(([word]) => text.includes(word))?.[1] ??
+      product;
+    types.set(type, types.get(type) === true || isUnijoy(supplier));
+  }
+  return [...types]
+    .map(([type, unijoy]) => (unijoy ? `${type} (${UNIJOY})` : type))
+    .join(", ");
 }

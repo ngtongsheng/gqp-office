@@ -130,20 +130,26 @@ Delivery & Installation.
   can correct a number after it is issued.
 - **MOF products**: each line has a product type from a list, a product code (our SKU), stock type, supplier,
   quantity and unit. The code copies into the DO items.
-- **DO items**: each product has how many go on this DO, one free **Details** box (size, packing or anything else),
-  with what was already delivered on earlier DOs beside it. **Deliver all remaining** fills the quantities.
+- **DO items**: a table with the columns of the printed DO (product, item code, description, unit, qty). For a product on
+  the MOF only the quantity and an optional description are typed; **Add line** adds anything else. **Deliver all
+  remaining** fills the quantities where the DO and the MOF use the same unit.
+- **One date**: a delivery has only its **Delivery date** (no time or separate DO date); it prints on the DO.
+- **Payment check**: ticked on each DO on the Delivery orders page (MD, Purchasing, HR & Accounts). The MOF Register shows
+  Yes, No or how many of the DOs are ticked.
+- **Finding and adding**: search by DO no., MOF, company or project. **Add DO** on a project's line adds its next delivery
+  (MD, Sales Director, Purchasing).
 - **Delivery orders page**: deliveries are listed under their MOF and counted DO 1, DO 2 and so on. MD, Sales Director,
   Purchasing and Sales support fill the DO items and **Delivery details** (bill-to address, saved on the customer;
   site contact and phone, office PIC, client PO). Sales support changes nothing else on a DO. A new customer's company
   address can be keyed in with the customer.
 - **Print DO**: an A4 Delivery Order with bill-to, deliver-to, client PO, salesperson, site contact, office contact,
-  the items, Partial or Final, and the signature block. It warns, but does not stop you, when the MOF payment check or
+  the items, Partial or Final, and the signature block. It warns, but does not stop you, when this DO's payment check or
   the DO pre-approval box is not ticked.
 - **Delivery summary**: on each MOF, what was ordered beside what its DOs list so far (postponed deliveries left
   out), then each delivery with its DO no, date, items and what they cover, partial or final, and status.
-- **Delivery log**: on the MOF Register, one row per DO with the DO no, MOF, company, project, date, transporter, job
-  scope, partial or full, passed to supplier, signed and returned, items, remarks and project delivered. It also lists
-  the cancelled DO numbers. Delivery orders of a MOF the person cannot read are left out (the Marketing Director).
+- **Delivery log**: the Delivery orders page is one line per DO: DO no, date and status, transporter, partial or full,
+  payment checked, **Print DO** and **Edit** (DO items, delivery details, the delivery itself). It also lists the
+  cancelled DO numbers.
 - **Not built**: the Coming up table and a Team size on the calendar.
 
 Used by: MD, Sales Director, BD Director, Sales, HR & Accounts, Site Supervisor, Purchasing.
@@ -209,8 +215,12 @@ lead first, then the MD.
 
 ## MOF Register
 The register of client purchase orders (MOFs): the order as it comes in, then supplier orders and deliveries.
-Salespeople see their own as My Sales. Paste from a sheet or export to CSV. HR & Accounts can read it but not
-change it.
+Salespeople see their own as My Sales. Paste from a sheet or export to CSV. Sales support can register and change
+MOFs, without cost or payments.
+
+One line per MOF: company, project and floor type, invoice and amount received with payment status, stage, site progress
+and delivery, and a pencil button to edit. Filter by year, month, stage and person. People who see cost (MD, Purchasing,
+HR & Accounts) also get cost and margin on each line, and boxes on top with the totals and the year's Unijoy target.
 
 Used by: MD, BD Director, Sales, HR & Accounts, Purchasing.
 
@@ -376,6 +386,9 @@ Used by: MD, Sales Director, BD Director, Sales, HR & Accounts, Purchasing, Mark
 collection from Site Work.
 
 ## Collection
+
+Totals on top split what is owed into 0 to 30, 31 to 60 and over 60 days from the invoice date, and not invoiced yet.
+Each order shows its days, yellow after 30 and red after 60.
 Invoice, received and outstanding amount per order, with payment status. Commission opens at 90% paid. Open an
 order to see or enter payments.
 

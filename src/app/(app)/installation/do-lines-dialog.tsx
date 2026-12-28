@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { FieldError, FieldLabel } from "@/components/ui/field";
+import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -21,6 +21,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
   type DeliveredEarlier,
@@ -28,6 +36,7 @@ import {
   DO_UNITS,
   type DoLine,
   deliveredEarlierText,
+  doUnitForMofUnit,
 } from "@/lib/domain/delivery-order";
 import {
   doLineForMofProduct,
@@ -165,10 +174,11 @@ function LinesForm({
 
   const fillRemaining = () =>
     setMofRows((current) =>
-      current.map((row) => ({
-        ...row,
-        qty: remainingText(row.item, mofRowUnit(row.item, row.saved), earlier),
-      })),
+      current.map((row) => {
+        const unit = mofRowUnit(row.item, row.saved);
+        if (unit !== doUnitForMofUnit(row.item.unit)) return row;
+        return { ...row, qty: remainingText(row.item, unit, earlier) };
+      }),
     );
 
   const shown = mofRows.map((row) => ({
@@ -213,186 +223,187 @@ function LinesForm({
           </Button>
         </div>
       )}
-      {mofRows.map((row) => {
-        const unit = mofRowUnit(row.item, row.saved);
-        const { earlier: delivered, left } = quantityLeft(
-          row.item,
-          unit,
-          earlier,
-        );
-        return (
-          <div
-            key={row.key}
-            className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_auto_11rem] sm:items-center sm:gap-4"
-          >
-            <div className="min-w-0">
-              <p className="font-medium">
-                {row.item.code ? `${row.item.code} · ` : ""}
-                {row.item.product}
-              </p>
-              <p className="font-mono text-xs tabular-nums text-muted-foreground">
-                {t("Ordered")} {formatQty(row.item.qty)} {row.item.unit}
-              </p>
-            </div>
-            <div className="font-mono text-xs tabular-nums text-muted-foreground sm:text-right">
-              <p>
-                {t("Earlier DOs")} {formatQty(delivered)} {unit}
-              </p>
-              <p>
-                {t("Left")} {formatQty(left)} {unit}
-              </p>
-            </div>
-            <div>
-              <FieldLabel className="text-xs">{t("On this DO")}</FieldLabel>
-              <div className="flex items-center gap-2">
+      {/* The same columns as the printed DO, one line per item. */}
+      <Table className="min-w-2xl">
+        <TableHeader>
+          <TableRow>
+            <TableHead>#</TableHead>
+            <TableHead>{t("Product")}</TableHead>
+            <TableHead>{t("Item code")}</TableHead>
+            <TableHead className="w-full">{t("Description")}</TableHead>
+            <TableHead>{t("Unit")}</TableHead>
+            <TableHead>{t("Qty")}</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {mofRows.map((row, index) => {
+            const unit = mofRowUnit(row.item, row.saved);
+            const { earlier: delivered, left } = quantityLeft(
+              row.item,
+              unit,
+              earlier,
+            );
+            // "Left" only means something in the unit the MOF was ordered in.
+            const comparable = unit === doUnitForMofUnit(row.item.unit);
+            return (
+              <TableRow key={row.key} className="align-top">
+                <TableCell className="pt-4">{index + 1}</TableCell>
+                <TableCell className="pt-4">{row.item.product}</TableCell>
+                <TableCell className="pt-4">{row.item.code}</TableCell>
+                <TableCell>
+                  <Textarea
+                    rows={1}
+                    className="min-h-9 min-w-40"
+                    aria-label={`${t("Description")}: ${mofItemName(row.item)}`}
+                    value={row.covers}
+                    onChange={(event) =>
+                      changeMof(row.key, { covers: event.target.value })
+                    }
+                    maxLength={200}
+                  />
+                </TableCell>
+                <TableCell className="pt-4">{unit}</TableCell>
+                <TableCell>
+                  <Input
+                    type="number"
+                    min="0"
+                    step="any"
+                    className="w-24 font-mono"
+                    aria-label={`${t("On this DO")}: ${mofItemName(row.item)}`}
+                    value={row.qty}
+                    onChange={(event) =>
+                      changeMof(row.key, { qty: event.target.value })
+                    }
+                  />
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {comparable
+                      ? `${t("Left")} ${formatQty(left)}`
+                      : `${t("Ordered")} ${formatQty(row.item.qty)} ${row.item.unit} · ${t("Earlier DOs")} ${formatQty(delivered)} ${unit}`}
+                  </p>
+                  {comparable && isOverLeft(Number(row.qty), left) && (
+                    <p className="text-xs whitespace-normal text-warn">
+                      {t("More than what is left on the MOF.")}
+                    </p>
+                  )}
+                </TableCell>
+                <TableCell />
+              </TableRow>
+            );
+          })}
+          {extraRows.map((row, index) => (
+            <TableRow key={row.key} className="align-top">
+              <TableCell className="pt-4">
+                {mofRows.length + index + 1}
+              </TableCell>
+              <TableCell>
+                <Select
+                  value={row.product}
+                  onValueChange={(product) => changeExtra(row.key, { product })}
+                >
+                  <SelectTrigger aria-label={t("Product")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(DO_PRODUCTS as readonly string[]).includes(
+                      row.product,
+                    ) ? (
+                      DO_PRODUCTS.map((product) => (
+                        <SelectItem key={product} value={product}>
+                          {product}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem value={row.product}>{row.product}</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </TableCell>
+              <TableCell>
+                <Input
+                  className="w-32"
+                  aria-label={t("Item code")}
+                  value={row.code}
+                  onChange={(event) =>
+                    changeExtra(row.key, { code: event.target.value })
+                  }
+                  maxLength={40}
+                />
+              </TableCell>
+              <TableCell>
+                <Textarea
+                  rows={1}
+                  className="min-h-9 min-w-40"
+                  aria-label={t("Description")}
+                  value={row.description}
+                  onChange={(event) =>
+                    changeExtra(row.key, { description: event.target.value })
+                  }
+                  maxLength={200}
+                />
+                {/* Only lines saved with a second note still have this box. */}
+                {row.covers && (
+                  <Textarea
+                    rows={1}
+                    className="mt-1 min-h-9"
+                    aria-label={t("Details")}
+                    value={row.covers}
+                    onChange={(event) =>
+                      changeExtra(row.key, { covers: event.target.value })
+                    }
+                    maxLength={200}
+                  />
+                )}
+              </TableCell>
+              <TableCell>
+                <Select
+                  value={row.unit}
+                  onValueChange={(unit) => changeExtra(row.key, { unit })}
+                >
+                  <SelectTrigger aria-label={t("Unit")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DO_UNITS.map((unit) => (
+                      <SelectItem key={unit} value={unit}>
+                        {unit}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </TableCell>
+              <TableCell>
                 <Input
                   type="number"
                   min="0"
                   step="any"
-                  className="font-mono"
-                  aria-label={`${t("On this DO")}: ${mofItemName(row.item)}`}
+                  className="w-24 font-mono"
+                  aria-label={t("Qty")}
                   value={row.qty}
                   onChange={(event) =>
-                    changeMof(row.key, { qty: event.target.value })
+                    changeExtra(row.key, { qty: event.target.value })
                   }
                 />
-                <span className="text-sm text-muted-foreground">{unit}</span>
-              </div>
-              {isOverLeft(Number(row.qty), left) && (
-                <p className="mt-1 text-xs text-warn">
-                  {t("More than what is left on the MOF.")}
-                </p>
-              )}
-            </div>
-            <div className="sm:col-span-3">
-              <FieldLabel className="text-xs">{t("Details")}</FieldLabel>
-              <Textarea
-                rows={3}
-                aria-label={`${t("Details")}: ${mofItemName(row.item)}`}
-                value={row.covers}
-                onChange={(event) =>
-                  changeMof(row.key, { covers: event.target.value })
-                }
-                maxLength={200}
-              />
-            </div>
-          </div>
-        );
-      })}
-      {extraRows.length > 0 && (
-        <p className="text-sm font-medium">
-          {t("Other items (not on the MOF)")}
-        </p>
-      )}
-      {extraRows.map((row) => (
-        <div
-          key={row.key}
-          className="grid grid-cols-2 gap-2 rounded-lg border p-2 sm:grid-cols-12"
-        >
-          <div className="sm:col-span-3">
-            <FieldLabel className="text-xs">{t("Product")}</FieldLabel>
-            <Select
-              value={row.product}
-              onValueChange={(product) => changeExtra(row.key, { product })}
-            >
-              <SelectTrigger aria-label={t("Product")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {(DO_PRODUCTS as readonly string[]).includes(row.product) ? (
-                  DO_PRODUCTS.map((product) => (
-                    <SelectItem key={product} value={product}>
-                      {product}
-                    </SelectItem>
-                  ))
-                ) : (
-                  <SelectItem value={row.product}>{row.product}</SelectItem>
-                )}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="sm:col-span-3">
-            <FieldLabel className="text-xs">{t("Item code")}</FieldLabel>
-            <Input
-              value={row.code}
-              onChange={(event) =>
-                changeExtra(row.key, { code: event.target.value })
-              }
-              placeholder={t("e.g. CSC-01")}
-              maxLength={40}
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <FieldLabel className="text-xs">{t("Qty")}</FieldLabel>
-            <Input
-              type="number"
-              min="0"
-              step="any"
-              className="font-mono"
-              value={row.qty}
-              onChange={(event) =>
-                changeExtra(row.key, { qty: event.target.value })
-              }
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <FieldLabel className="text-xs">{t("Unit")}</FieldLabel>
-            <Select
-              value={row.unit}
-              onValueChange={(unit) => changeExtra(row.key, { unit })}
-            >
-              <SelectTrigger aria-label={t("Unit")}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {DO_UNITS.map((unit) => (
-                  <SelectItem key={unit} value={unit}>
-                    {unit}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="col-span-2 flex items-end justify-end sm:col-span-2">
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              aria-label={t("Remove line")}
-              onClick={() =>
-                setExtraRows((current) =>
-                  current.filter((other) => other.key !== row.key),
-                )
-              }
-            >
-              <X />
-            </Button>
-          </div>
-          <div className="col-span-2 sm:col-span-12">
-            <FieldLabel className="text-xs">{t("Description")}</FieldLabel>
-            <Textarea
-              rows={3}
-              value={row.description}
-              onChange={(event) =>
-                changeExtra(row.key, { description: event.target.value })
-              }
-              placeholder={t("e.g. Grey 50x50")}
-              maxLength={200}
-            />
-          </div>
-          <div className="col-span-2 sm:col-span-12">
-            <FieldLabel className="text-xs">{t("Details")}</FieldLabel>
-            <Textarea
-              rows={3}
-              value={row.covers}
-              onChange={(event) =>
-                changeExtra(row.key, { covers: event.target.value })
-              }
-              maxLength={200}
-            />
-          </div>
-        </div>
-      ))}
+              </TableCell>
+              <TableCell>
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={t("Remove line")}
+                  onClick={() =>
+                    setExtraRows((current) =>
+                      current.filter((other) => other.key !== row.key),
+                    )
+                  }
+                >
+                  <X />
+                </Button>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
       <div>
         <Button
           type="button"

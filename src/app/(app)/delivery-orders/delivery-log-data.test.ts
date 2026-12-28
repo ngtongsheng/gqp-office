@@ -14,6 +14,7 @@ const order = (mofs: unknown) => ({
   is_final: true,
   passed_to_supplier: false,
   signed_returned: false,
+  payment_checked: false,
   jobs: { status: "scheduled", scheduled_on: "2026-11-20", notes: null },
   mofs,
 });
@@ -26,7 +27,6 @@ describe("readableDeliveryOrders", () => {
         company_name: "Orion",
         project_name: "Lobby",
         scope: "s_and_l",
-        payment_checked: false,
       }),
     ]);
     expect(rows.map((row) => row.mofs.mof_no)).toEqual(["MOF-2026-001"]);

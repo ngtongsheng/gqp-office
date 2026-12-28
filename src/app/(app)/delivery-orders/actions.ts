@@ -8,37 +8,35 @@ import { textField } from "@/lib/form/form-fields";
 import { logServerError } from "@/lib/log-server-error";
 import { createClient } from "@/lib/supabase/server";
 
-const request = z.object({ mofId: z.uuid(), checked: z.boolean() });
+const request = z.object({ jobId: z.uuid(), checked: z.boolean() });
 
 export async function setPaymentChecked(
-  mofId: string,
+  jobId: string,
   checked: boolean,
 ): Promise<{ error: string | null }> {
   const me = await requirePage("do");
-  const notAllowed = {
-    error: "Only the MD, Purchasing or HR & Accounts can tick this.",
-  };
-  if (!canEditRegister(me.jobRole)) return notAllowed;
-  const parsed = request.safeParse({ mofId, checked });
+  if (!canEditRegister(me.jobRole)) {
+    return { error: "Only the MD, Purchasing or HR & Accounts can tick this." };
+  }
+  const parsed = request.safeParse({ jobId, checked });
   if (!parsed.success) return { error: "Could not save. Reload the page." };
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("mofs")
-    .update({ payment_checked: parsed.data.checked })
-    .eq("id", parsed.data.mofId)
-    .select("id");
+  const { data, error } = await supabase.rpc("set_do_payment_checked", {
+    p_job_id: parsed.data.jobId,
+    p_checked: parsed.data.checked,
+  });
   if (error) {
     logServerError("Could not tick the payment check", error, {
       profileId: me.id,
-      recordId: mofId,
+      recordId: jobId,
     });
     return { error: "Could not save. Try again." };
   }
-  if (data.length === 0) return notAllowed;
 
   revalidatePath("/delivery-orders");
-  revalidatePath(`/mofs/${parsed.data.mofId}`);
+  revalidatePath("/mofs");
+  revalidatePath(`/mofs/${data}`);
   return { error: null };
 }
 

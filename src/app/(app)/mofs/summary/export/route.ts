@@ -7,9 +7,12 @@ import { formatDate, todayMyt } from "@/lib/format/date";
 import { filterMofs, parseMofFilters } from "../../mof-filters";
 import { JobScopeLabel, MofStageLabel } from "../../schemas";
 import {
+  inMonth,
   inYear,
   loadSummary,
+  parseSummaryMonth,
   parseSummaryYear,
+  paymentCheckedText,
   summaryYears,
 } from "../summary-data";
 
@@ -20,14 +23,13 @@ export async function GET(request: NextRequest) {
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const filters = parseMofFilters(params);
-  const all = await loadSummary();
+  const all = await loadSummary(true);
   const thisYear = Number(todayMyt().slice(0, 4));
-  const year = parseSummaryYear(
-    params.year,
-    summaryYears(all, thisYear),
-    thisYear,
+  const year = parseSummaryYear(params.year, summaryYears(all, thisYear));
+  const rows = filterMofs(
+    inMonth(inYear(all, year), parseSummaryMonth(params.month)),
+    filters,
   );
-  const rows = filterMofs(inYear(all, year), filters);
 
   return csvResponse(
     "mof-summary",
@@ -56,6 +58,10 @@ export async function GET(request: NextRequest) {
       "Payment checked",
       "Delivery",
       "Stage",
+      "MOF Date",
+      "Checks done (of 3)",
+      "No supplier PO",
+      "Latest update",
     ],
     rows.map((row) => [
       row.mofNo,
@@ -79,9 +85,13 @@ export async function GET(request: NextRequest) {
       row.margin?.margin ?? null,
       row.margin?.marginPct ?? null,
       row.areaM2,
-      row.paymentChecked ? "Yes" : "No",
+      paymentCheckedText(row),
       row.deliveryDate ? formatDate(row.deliveryDate) : null,
       MofStageLabel[row.stage],
+      formatDate(row.loaDate),
+      row.ticks,
+      row.missingSupplierPo ? "Yes" : "No",
+      row.latestUpdate,
     ]),
   );
 }
