@@ -75,6 +75,17 @@ export const companyFormSchema = z
   })
   .refine(needsPassedBy, { message: PASSED_BY_MESSAGE, path: ["passedBy"] });
 
+/** The "None" choice in the salesperson selects. */
+export const NO_SALESPERSON = "none";
+
+/** The two salesperson selects, as the ids chosen. */
+export const salespeopleSchema = z
+  .array(z.union([z.literal(NO_SALESPERSON), z.uuid()]))
+  .max(2)
+  .transform((chosen) => [
+    ...new Set(chosen.filter((id) => id !== NO_SALESPERSON)),
+  ]);
+
 export const contactFormSchema = z
   .object({
     companyId: z.uuid("Choose the company."),

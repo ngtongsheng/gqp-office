@@ -72,7 +72,7 @@ export function PersonMofs({
           },
           {
             key: "loa",
-            header: "LOA",
+            header: "MOF Date",
             numeric: true,
             cell: (line) => formatDate(line.loaDate),
           },

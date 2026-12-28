@@ -32,7 +32,7 @@ const FIELD_LABEL: Record<MofChangeField, string> = {
   salesperson_id: "Salesperson",
   second_salesperson_id: "Second salesperson",
   commission_type: "Commission type",
-  loa_date: "LOA date",
+  loa_date: "MOF Date",
   lines: "Products",
   order_total: "Order total",
 };
@@ -123,7 +123,7 @@ export function ChangeHistory({
           empty={
             <EmptyState
               title="No changes yet"
-              description="Changes to the contract, cost, installer, scope, salespeople, commission type, LOA date, products and order total are listed here."
+              description="Changes to the contract, cost, installer, scope, salespeople, commission type, MOF Date, products and order total are listed here."
             />
           }
         />

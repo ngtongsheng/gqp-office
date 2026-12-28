@@ -194,7 +194,7 @@ export function MofForm({
             />
             <TextField
               name="loaDate"
-              label="LOA / PO date"
+              label="MOF Date"
               type="date"
               defaultValue={draft.loaDate}
               required
@@ -278,22 +278,17 @@ export function MofForm({
               maxLength={50}
             />
           </Row>
-          <Row>
-            <TextField
-              name="accountsName"
-              label="Accounts name"
-              defaultValue={draft.accountsName}
-              maxLength={200}
-            />
-            <TextField
-              name="accountsMobile"
-              label="Accounts mobile"
-              type="tel"
-              defaultValue={draft.accountsMobile}
-              placeholder="012-345 6789"
-              maxLength={50}
-            />
-          </Row>
+          {/* No longer asked for; what an MOF already holds is saved back unchanged. */}
+          <input
+            type="hidden"
+            name="accountsName"
+            defaultValue={draft.accountsName}
+          />
+          <input
+            type="hidden"
+            name="accountsMobile"
+            defaultValue={draft.accountsMobile}
+          />
           <Row>
             <TextField
               name="accountsEmail"

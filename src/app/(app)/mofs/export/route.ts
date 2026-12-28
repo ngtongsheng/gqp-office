@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
     seesOnlyOwnMofs(me.jobRole) ? "my-sales" : "mof-register",
     [
       "MOF no.",
-      "LOA date",
+      "MOF Date",
       "Salesperson",
       "Company",
       "Project",

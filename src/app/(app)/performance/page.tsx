@@ -90,7 +90,7 @@ export default async function SalesPerformancePage({
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Sales Performance"
-        description={`Sales by month for each salesperson, counted by LOA date. Targets are set in People. ${
+        description={`Sales by month for each salesperson, counted by MOF Date. Targets are set in People. ${
           year === thisYear
             ? `The year is ${Math.round(expected)}% gone.`
             : "A finished year."
