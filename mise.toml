@@ -1,3 +1,4 @@
 [tools]
 node = "24"
-"npm:pnpm" = "12.16.1"
+# The GitHub build is a native pnpm.exe; the npm package left a node launcher on Windows that could not run it.
+"github:pnpm/pnpm" = "12.16.1"

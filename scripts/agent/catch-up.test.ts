@@ -7,7 +7,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEV_PROJECT_REF } from "../../src/lib/supabase/test-copy.ts";
 import { catchUp, isCatchUpDue, parseWhatsNew } from "./catch-up.mjs";
@@ -216,7 +216,8 @@ describe("catchUp", () => {
     };
     expect(await catchUp(top, deps)).toEqual({ output: "", ok: true });
     expect(await catchUp(top, deps)).toEqual({ output: "", ok: true });
-    expect(moves).toEqual([top, top]);
+    // git answers with forward slashes on Windows.
+    expect(moves.map((move) => resolve(move))).toEqual([top, top]);
     expect(readFileSync(join(top, ".git/gq-catch-up.log"), "utf8")).toContain(
       "Moved origin to the new address.",
     );
