@@ -19,6 +19,7 @@ import {
   companyFormSchema,
   companyRatingSchema,
   contactFormSchema,
+  salespeopleSchema,
 } from "./schemas";
 
 export type DuplicateContact = {
@@ -210,6 +211,13 @@ export async function saveContact(
     };
   }
 
+  // Sent only by an MD's or Sales Director's Edit; the database checks who may.
+  const chosen =
+    contactId && formData.has("salesperson")
+      ? salespeopleSchema.safeParse(formData.getAll("salesperson"))
+      : null;
+  if (chosen && !chosen.success) return fail("Choose the salesperson again.");
+
   const row = {
     company_id: contact.data.companyId,
     name: contact.data.name,
@@ -248,6 +256,18 @@ export async function saveContact(
   if (error) {
     console.error("Could not save customer", error);
     return fail("Could not save the customer. Try again.");
+  }
+  if (chosen?.success) {
+    const { error: ownersError } = await supabase.rpc("set_contact_owners", {
+      contact: contactId,
+      owners: chosen.data,
+    });
+    if (ownersError) {
+      console.error("Could not change the salesperson", ownersError);
+      return fail(
+        "The details were saved, but not the salesperson. Try again.",
+      );
+    }
   }
 
   revalidatePath("/customers");

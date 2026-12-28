@@ -110,6 +110,7 @@ export default async function CustomerPage({
                   accountType: customer.account_type,
                   passedBy: customer.passed_by ?? "",
                   notes: customer.notes ?? "",
+                  ownerIds,
                 }}
                 companies={companies}
                 team={team}

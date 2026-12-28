@@ -1,4 +1,11 @@
-import { Calculator, FileText, Pencil, Plus, Search } from "lucide-react";
+import {
+  Calculator,
+  FileText,
+  LayoutDashboard,
+  Pencil,
+  Plus,
+  Search,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DataTable } from "@/components/app/data-table";
@@ -64,6 +71,14 @@ export default async function MofRegisterPage({
               path="/mofs/export"
               query={{ stage: filters.stage, person: filters.person }}
             />
+            {seesCost && me.jobRole !== "support" && (
+              <Button asChild variant="outline">
+                <Link href="/mofs/dashboard">
+                  <LayoutDashboard data-icon="inline-start" />
+                  Dashboard
+                </Link>
+              </Button>
+            )}
             {seesCost && (
               <Button asChild variant="outline">
                 <Link href="/mofs/summary">
@@ -157,7 +172,7 @@ export default async function MofRegisterPage({
           mofNoColumn<RegisterRow>((row) => row.id),
           {
             key: "loaDate",
-            header: "LOA date",
+            header: "MOF Date",
             numeric: true,
             cell: (row) => formatDate(row.loaDate),
           },

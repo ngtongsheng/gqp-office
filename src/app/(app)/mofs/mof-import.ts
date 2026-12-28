@@ -43,8 +43,8 @@ const allFields = [
   },
   {
     key: "loaDate",
-    label: "LOA date",
-    aliases: ["LOA / PO date", "PO date", "Date"],
+    label: "MOF Date",
+    aliases: ["LOA date", "LOA / PO date", "PO date", "Date"],
     required: true,
   },
   {

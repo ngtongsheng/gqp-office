@@ -31,6 +31,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { submitKeepingValues } from "@/lib/form/submit-keeping-values";
 import { type DuplicateContact, saveContact } from "./actions";
 import { RequestOwnershipDialog } from "./ownership/request-ownership-dialog";
+import { SalespersonFields } from "./salesperson-fields";
 import {
   AccountType,
   AccountTypeLabel,
@@ -49,6 +50,7 @@ export type EditableContact = {
   accountType: AccountType;
   passedBy: string;
   notes: string;
+  ownerIds: string[];
 };
 
 type ContactDialogProps = {
@@ -301,6 +303,10 @@ function ContactForm({
               ? `Account type: ${AccountTypeLabel[contact.accountType]}.`
               : "Saved under you as an own-effort account."}
           </FieldDescription>
+        )}
+        {/* The same people who set the account type: the MD and Sales Directors. */}
+        {contact && canSetAccountType && (
+          <SalespersonFields ownerIds={contact.ownerIds} team={team} />
         )}
         <Field>
           <FieldLabel htmlFor="notes">Notes</FieldLabel>

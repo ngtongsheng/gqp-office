@@ -118,7 +118,7 @@ export const mofFormSchema = z
       .min(1, "Enter the MOF number.")
       .max(50)
       .transform((value) => value.toUpperCase()),
-    loaDate: z.iso.date("Choose the LOA / PO date."),
+    loaDate: z.iso.date("Choose the MOF Date."),
     salespersonId: z.uuid("Choose the salesperson."),
     secondSalespersonId: optionalId(),
     projectId: optionalId(),
@@ -143,7 +143,7 @@ export const mofFormSchema = z
       .pipe(
         z.union([
           z.literal("").transform(() => null),
-          z.email("Enter a valid email address for the accounts contact."),
+          z.email("Enter a valid email address to send the invoice to."),
         ]),
       ),
     scope: JobScope,

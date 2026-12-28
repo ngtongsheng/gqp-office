@@ -74,6 +74,7 @@ export async function loadCustomers(me: Profile) {
         accountType: row.account_type,
         passedBy: row.passed_by ?? "",
         notes: row.notes ?? "",
+        ownerIds,
       },
       canEdit: canEditContact(me.jobRole, ownerIds.includes(me.id)),
       canRequest: canRequestOwnership(me.jobRole, ownerIds.includes(me.id)),
