@@ -99,13 +99,11 @@ export function deliveryStatus(deliveries: readonly Delivery[]): {
   return { state: "not_delivered", label: "Not delivered", doneCount: 0 };
 }
 
-/** What must be ticked on the MOF before goods go out (pre-proceed checks 1 and 4). */
+/** What must be ticked before goods go out. */
 export function missingDeliveryChecks(mof: {
   paymentChecked: boolean;
-  dosPreApproved: boolean;
 }): string[] {
   const missing: string[] = [];
   if (!mof.paymentChecked) missing.push("payment status not checked");
-  if (!mof.dosPreApproved) missing.push("DO not pre-approved by management");
   return missing;
 }

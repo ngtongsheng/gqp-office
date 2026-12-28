@@ -210,9 +210,9 @@ export default async function MofRegisterPage({
                     <StatusBadge tone="warn">No supplier PO</StatusBadge>
                   </span>
                 )}
-                {row.ticks < 4 && !isFinalStage(row.stage) && (
+                {row.ticks < 3 && !isFinalStage(row.stage) && (
                   <span>
-                    <StatusBadge tone="warn">{row.ticks}/4 checks</StatusBadge>
+                    <StatusBadge tone="warn">{row.ticks}/3 checks</StatusBadge>
                   </span>
                 )}
                 {row.latestUpdate && (

@@ -79,5 +79,5 @@ export function moveWarning(
 ): string | null {
   if (from !== "pending_delivery" || paymentChecked) return null;
   if (!AFTER_DELIVERY.includes(to)) return null;
-  return "Payment status was not checked before delivery. Tick it on the MOF, or confirm the pre-approval signed by VL.";
+  return "Payment status was not checked before delivery. Tick it on Delivery orders, or confirm the pre-approval signed by VL.";
 }

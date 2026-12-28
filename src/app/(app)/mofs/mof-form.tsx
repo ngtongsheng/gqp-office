@@ -75,10 +75,9 @@ export type MofDraft = {
   deliveryDate: string;
   stage: MofStage;
   latestUpdate: string;
-  paymentChecked: boolean;
   approvalsInWriting: boolean;
   artworkSignedOff: boolean;
-  dosPreApproved: boolean;
+  downPaymentReceived: boolean;
   lines: LineDraft[];
 };
 
@@ -507,7 +506,7 @@ export function MofForm({
           {editing && (
             <>
               <p className="text-sm font-medium">
-                Before proceeding · tick when done
+                Before proceeding with order · tick when done
               </p>
               {(
                 Object.keys(

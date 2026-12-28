@@ -46,6 +46,10 @@ export const zhInstallationStock: Dictionary = {
   "e.g. 1550 sqft": "例如 1550 sqft",
   "Batch / lot (optional)": "批号(可不填)",
   "Add line": "加一行",
+  "Payment checked": "已查付款",
+  "Payment status is checked before delivery: no delivery without payment unless pre-approval is signed by VL.":
+    "送货前要先查付款：没付款不送货，除非有 VL 签的预先批准。",
+  "Deliver all remaining": "填入全部剩余数量",
   "Delivered on earlier DOs:": "之前的 DO 已送:",
   "Save items": "保存项目",
   "Next DO no. saved.": "下一个 DO 编号已保存。",

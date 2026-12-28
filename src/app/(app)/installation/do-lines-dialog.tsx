@@ -1,6 +1,6 @@
 "use client";
 
-import { ListPlus, Plus, X } from "lucide-react";
+import { ListChecks, ListPlus, Plus, X } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -37,6 +37,7 @@ import {
   mofRowUnit,
   type OrderedProduct,
   quantityLeft,
+  remainingText,
 } from "@/lib/domain/do-quantities";
 import { useT } from "@/lib/i18n/language-context";
 import { saveDoLines } from "./do-actions";
@@ -159,6 +160,14 @@ function LinesForm({
       current.map((row) => (row.key === key ? { ...row, ...fields } : row)),
     );
 
+  const fillRemaining = () =>
+    setMofRows((current) =>
+      current.map((row) => ({
+        ...row,
+        qty: remainingText(row.item, mofRowUnit(row.item, row.saved), earlier),
+      })),
+    );
+
   const shown = mofRows.map((row) => ({
     item: mofItemName(row.item),
     unit: mofRowUnit(row.item, row.saved),
@@ -186,6 +195,19 @@ function LinesForm({
 
   return (
     <div className="flex flex-col gap-3">
+      {mofRows.length > 0 && (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={fillRemaining}
+          >
+            <ListChecks data-icon="inline-start" />
+            {t("Deliver all remaining")}
+          </Button>
+        </div>
+      )}
       {mofRows.map((row) => {
         const unit = mofRowUnit(row.item, row.saved);
         const { earlier: delivered, left } = quantityLeft(

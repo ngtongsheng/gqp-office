@@ -118,7 +118,6 @@ function form(
     retentionPct: "5",
     commissionType: "own",
     stage: "pending_order",
-    paymentChecked: "on",
     lines: JSON.stringify(lines),
     ...fields,
   })) {
@@ -207,7 +206,6 @@ describe("saveMof: register a new MOF", () => {
       contract_sum: 12500,
       vo_amount: 0,
       retention_pct: 5,
-      payment_checked: true,
       approvals_in_writing: false,
     });
     expect(payload.lines).toEqual([

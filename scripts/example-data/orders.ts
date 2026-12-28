@@ -458,7 +458,7 @@ export function buildMofs({ people, today }: BuildContext): ExampleTable[] {
       m.stage === "closed" || m.stage === "completed_payment_pending",
     approvals_in_writing: m.loaDaysAgo > 30,
     artwork_signed_off: m.loaDaysAgo > 30,
-    dos_pre_approved: m.loaDaysAgo > 100,
+    down_payment_received: m.loaDaysAgo > 30,
   }));
   const lines: Row[] = MOFS.flatMap((m) =>
     m.lines.map(

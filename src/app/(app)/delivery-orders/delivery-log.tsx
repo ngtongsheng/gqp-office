@@ -14,6 +14,7 @@ import { JobScopeLabel } from "../mofs/schemas";
 import type { CancelledDoNumber, DeliveryLogRow } from "./delivery-log-data";
 import { DoEditButtons } from "./do-edit-buttons";
 import type { DoEditing } from "./do-editing-data";
+import { PaymentCheck } from "./payment-check";
 
 type DeliveryLogProps = {
   t: Translate;
@@ -23,6 +24,7 @@ type DeliveryLogProps = {
   today: string;
   canSchedule: boolean;
   canSetNextNo: boolean;
+  canCheckPayment: boolean;
   /** What the Items and Edit buttons need; absent for people who cannot edit DOs. */
   editing?: DoEditing;
 };
@@ -36,6 +38,7 @@ export function DeliveryLog({
   today,
   canSchedule,
   canSetNextNo,
+  canCheckPayment,
   editing,
 }: DeliveryLogProps) {
   const notSigned = rows.filter(
@@ -64,6 +67,7 @@ export function DeliveryLog({
         </div>
       </div>
       <DataTable
+        stickyHeader
         rows={rows}
         getRowKey={(row) => row.jobId}
         empty={
@@ -72,32 +76,23 @@ export function DeliveryLog({
             description={t("A delivery appears here once it is scheduled.")}
           />
         }
+        // Related details share a column so the table fits a laptop screen.
         columns={[
           {
             key: "doNo",
             header: t("DO no."),
-            cell: (row) =>
-              row.doNo ? (
-                <div className="flex flex-col">
-                  <span className="font-mono font-medium">{row.runningNo}</span>
-                  <span className="font-mono text-xs text-muted-foreground">
-                    {row.doNo}
-                  </span>
-                </div>
-              ) : (
-                <span className="text-muted-foreground">
-                  {t("No DO no. yet")}
-                </span>
-              ),
-          },
-          {
-            key: "mofNo",
-            header: t("MOF no."),
             cell: (row) => (
               <div className="flex flex-col">
+                {row.doNo ? (
+                  <span className="font-mono font-medium">{row.runningNo}</span>
+                ) : (
+                  <span className="text-muted-foreground">
+                    {t("No DO no. yet")}
+                  </span>
+                )}
                 <Link
                   href={`/mofs/${row.mofId}`}
-                  className="font-mono font-medium hover:underline"
+                  className="font-mono text-xs hover:underline"
                 >
                   {row.mofNo}
                 </Link>
@@ -112,12 +107,20 @@ export function DeliveryLog({
           {
             key: "company",
             header: t("Company"),
-            cell: (row) => row.companyName,
-          },
-          {
-            key: "project",
-            header: t("Project"),
-            cell: (row) => row.projectName,
+            cell: (row) => (
+              <div className="flex min-w-36 flex-col whitespace-normal">
+                <span className="font-medium">{row.companyName}</span>
+                <span className="text-xs text-muted-foreground">
+                  {row.projectName}
+                </span>
+                {row.items && <span className="text-xs">{row.items}</span>}
+                {row.remarks && (
+                  <span className="text-xs text-muted-foreground">
+                    {row.remarks}
+                  </span>
+                )}
+              </div>
+            ),
           },
           {
             key: "doDate",
@@ -131,77 +134,58 @@ export function DeliveryLog({
                     {t(JOB_STATUS_LABEL[row.jobStatus])}
                   </StatusBadge>
                 )}
+                <StatusBadge tone={DELIVERY_STATUS_TONE[row.delivery.state]}>
+                  {t(row.delivery.label)}
+                </StatusBadge>
               </div>
+            ),
+          },
+          {
+            key: "payment",
+            header: t("Payment checked"),
+            cell: (row) => (
+              <PaymentCheck
+                mofId={row.mofId}
+                mofNo={row.mofNo}
+                checked={row.paymentChecked}
+                canTick={canCheckPayment}
+              />
             ),
           },
           {
             key: "transporter",
             header: t("Transporter"),
-            cell: (row) => row.transporter || "–",
-          },
-          {
-            key: "scope",
-            header: t("Job scope"),
-            cell: (row) => JobScopeLabel[row.scope],
-          },
-          {
-            key: "final",
-            header: t("Partial / full"),
             cell: (row) => (
-              <StatusBadge tone={row.isFinal ? "good" : "warn"}>
-                {row.isFinal ? t("Full / final") : t("Partial")}
-              </StatusBadge>
-            ),
-          },
-          {
-            key: "supplier",
-            header: t("DO passed to supplier"),
-            cell: (row) => (row.passedToSupplier ? t("Yes") : t("No")),
-          },
-          {
-            key: "signed",
-            header: t("DO signed & returned"),
-            cell: (row) => {
-              if (row.signedReturned) return t("Yes");
-              return row.jobStatus === "done" ? (
-                <StatusBadge tone="bad">{t("No")}</StatusBadge>
-              ) : (
-                "–"
-              );
-            },
-          },
-          {
-            key: "items",
-            header: t("Items"),
-            cell: (row) => (
-              <span className="block max-w-56 whitespace-normal">
-                {row.items || "–"}
-              </span>
-            ),
-          },
-          {
-            key: "remarks",
-            header: t("Remarks"),
-            cell: (row) => (
-              <span className="block max-w-48 whitespace-normal">
-                {row.remarks}
-              </span>
-            ),
-          },
-          {
-            key: "delivered",
-            header: t("Project delivered?"),
-            cell: (row) => (
-              <StatusBadge tone={DELIVERY_STATUS_TONE[row.delivery.state]}>
-                {t(row.delivery.label)}
-              </StatusBadge>
+              <div className="flex max-w-44 flex-col items-start gap-1 whitespace-normal">
+                <span>{row.transporter || "–"}</span>
+                <span className="text-xs text-muted-foreground">
+                  {JobScopeLabel[row.scope]}
+                </span>
+                <StatusBadge tone={row.isFinal ? "good" : "warn"}>
+                  {row.isFinal ? t("Full / final") : t("Partial")}
+                </StatusBadge>
+                <span className="text-xs text-muted-foreground">
+                  {t("DO passed to supplier")}:{" "}
+                  {row.passedToSupplier ? t("Yes") : t("No")}
+                </span>
+                {row.jobStatus === "done" && !row.signedReturned ? (
+                  <StatusBadge tone="bad">
+                    {t("DO signed & returned")}: {t("No")}
+                  </StatusBadge>
+                ) : (
+                  <span className="text-xs text-muted-foreground">
+                    {t("DO signed & returned")}:{" "}
+                    {row.signedReturned ? t("Yes") : "–"}
+                  </span>
+                )}
+              </div>
             ),
           },
           {
             key: "print",
             header: "",
             cell: (row) => (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col items-stretch gap-1">
                 {row.doNo && (
                   <Button asChild size="sm" variant="outline">
                     <Link href={`/installation/do/${row.jobId}`}>
@@ -229,6 +213,11 @@ export function DeliveryLog({
             .join(" · ")}
         </p>
       )}
+      <p className="text-sm text-muted-foreground">
+        {t(
+          "Payment status is checked before delivery: no delivery without payment unless pre-approval is signed by VL.",
+        )}
+      </p>
       <p className="text-sm text-muted-foreground">
         {t(
           "One line per DO. Each delivery gets the next running number when you tick Issue DO no. now; it is shown in full as the MOF no. and the running no. Mark each DO Partial or Full / final: Project delivered? turns to Fully delivered once a final DO is delivered. Cancelling a DO that has a number postpones the delivery and the number is never used again.",

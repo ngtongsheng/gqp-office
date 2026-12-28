@@ -202,7 +202,6 @@ function JobCard({
               canCorrectDoNo={canCorrectDoNo}
               missingChecks={missingDeliveryChecks({
                 paymentChecked: job.paymentChecked,
-                dosPreApproved: job.dosPreApproved,
               })}
             />
           )}

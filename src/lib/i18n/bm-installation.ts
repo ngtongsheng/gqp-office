@@ -130,6 +130,10 @@ export const bmInstallation: Dictionary = {
   Ordered: "Dipesan",
   "Earlier DOs": "DO terdahulu",
   Left: "Baki",
+  "Payment checked": "Bayaran disemak",
+  "Payment status is checked before delivery: no delivery without payment unless pre-approval is signed by VL.":
+    "Status bayaran disemak sebelum penghantaran: tiada penghantaran tanpa bayaran kecuali pra-kelulusan ditandatangani VL.",
+  "Deliver all remaining": "Hantar semua baki",
   "On this DO": "Pada DO ini",
   "More than what is left on the MOF.": "Lebih daripada baki pada MOF.",
   "Other items (not on the MOF)": "Item lain (tiada pada MOF)",

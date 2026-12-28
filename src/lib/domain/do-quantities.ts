@@ -62,6 +62,16 @@ export function quantityLeft(
   };
 }
 
+/** What to type on this DO to deliver the rest of a product; empty when nothing is left. */
+export function remainingText(
+  item: OrderedProduct,
+  unit: string,
+  earlier: readonly DeliveredEarlier[],
+): string {
+  const { left } = quantityLeft(item, unit, earlier);
+  return left > 0 ? String(left) : "";
+}
+
 /** True when the quantity typed is more than what is left (a warning, never a block). */
 export const isOverLeft = (qty: number, left: number): boolean =>
   roundQty(qty) > left;

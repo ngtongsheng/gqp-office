@@ -251,6 +251,15 @@ export default async function MofSummaryPage({
             cell: (row) => row.areaM2.toLocaleString("en-MY"),
           },
           {
+            key: "payment",
+            header: "Payment checked",
+            cell: (row) => (
+              <StatusBadge tone={row.paymentChecked ? "good" : "warn"}>
+                {row.paymentChecked ? "Yes" : "No"}
+              </StatusBadge>
+            ),
+          },
+          {
             key: "delivery",
             header: "Delivery",
             numeric: true,

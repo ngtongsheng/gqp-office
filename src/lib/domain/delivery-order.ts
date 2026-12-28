@@ -120,14 +120,13 @@ export function lineFromMofProduct(mofProduct: string, mofUnit: string) {
 }
 
 /**
- * What to tell the person looking at a DO before it goes out. The two management checks are
- * warnings, never a block (D3); a missing number or missing items just cannot print well.
+ * What to tell the person looking at a DO before it goes out. The payment check is a
+ * warning, never a block (D3); a missing number or missing items just cannot print well.
  */
 export function doPrintNotices(order: {
   hasNumber: boolean;
   lineCount: number;
   paymentChecked: boolean;
-  dosPreApproved: boolean;
 }): string[] {
   const notices: string[] = [];
   if (!order.hasNumber)

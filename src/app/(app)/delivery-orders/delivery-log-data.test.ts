@@ -26,6 +26,7 @@ describe("readableDeliveryOrders", () => {
         company_name: "Orion",
         project_name: "Lobby",
         scope: "s_and_l",
+        payment_checked: false,
       }),
     ]);
     expect(rows.map((row) => row.mofs.mof_no)).toEqual(["MOF-2026-001"]);

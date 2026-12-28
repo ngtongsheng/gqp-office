@@ -11,7 +11,6 @@ const mofRows = z.array(
     project_name: z.string(),
     installer_name: z.string().nullable(),
     payment_checked: z.boolean(),
-    dos_pre_approved: z.boolean(),
   }),
 );
 
@@ -21,7 +20,7 @@ export async function loadMofOptions(): Promise<MofOption[]> {
   const { data, error } = await supabase
     .from("mofs")
     .select(
-      "id, mof_no, company_name, project_name, installer_name, payment_checked, dos_pre_approved",
+      "id, mof_no, company_name, project_name, installer_name, payment_checked",
     )
     .not("stage", "in", "(closed,cancelled)")
     .order("mof_no", { ascending: false });
@@ -33,7 +32,6 @@ export async function loadMofOptions(): Promise<MofOption[]> {
     installer: row.installer_name ?? "",
     missingChecks: missingDeliveryChecks({
       paymentChecked: row.payment_checked,
-      dosPreApproved: row.dos_pre_approved,
     }),
   }));
 }

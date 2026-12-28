@@ -53,7 +53,6 @@ const mof = (overrides: Record<string, unknown> = {}) => ({
   deliveryDate: "",
   stage: "pending_order",
   latestUpdate: "",
-  paymentChecked: "on",
   lines: [line()],
   ...overrides,
 });
@@ -99,7 +98,6 @@ describe("mofFormSchema", () => {
       retentionPct: 5,
       secondSalespersonId: null,
       invoiceDate: null,
-      paymentChecked: true,
       approvalsInWriting: false,
       lines: [{ areaM2: 250 }],
     });

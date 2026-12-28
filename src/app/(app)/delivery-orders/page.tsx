@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/app/page-header";
-import { canScheduleJobs, canSetNextDoNumber } from "@/lib/auth/job-role";
+import {
+  canEditRegister,
+  canScheduleJobs,
+  canSetNextDoNumber,
+} from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { todayMyt } from "@/lib/format/date";
 import { getT } from "@/lib/i18n/server-t";
@@ -40,6 +44,7 @@ export default async function DeliveryOrdersPage() {
         nextNo={deliveries.nextNo}
         today={todayMyt()}
         canSchedule={canSchedule}
+        canCheckPayment={canEditRegister(me.jobRole)}
         canSetNextNo={canSetNextDoNumber(me.jobRole)}
       />
     </div>
