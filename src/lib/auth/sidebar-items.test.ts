@@ -36,7 +36,7 @@ describe("sidebarItemsFor: matches the demo's sidebar order, divider and Guide",
     expect(outline("md", true)).toEqual({
       main: [
         "Dashboard",
-        "Sales Calendar",
+        "Calendar & itinerary",
         "Installation",
         "Customers",
         "Projects",
@@ -69,7 +69,7 @@ describe("sidebarItemsFor: matches the demo's sidebar order, divider and Guide",
     expect(outline("director")).toEqual({
       main: [
         "Dashboard",
-        "Sales Calendar",
+        "Calendar & itinerary",
         "Installation",
         "Customers",
         "Projects",
@@ -92,7 +92,7 @@ describe("sidebarItemsFor: matches the demo's sidebar order, divider and Guide",
     expect(outline("sales")).toEqual({
       main: [
         "Dashboard",
-        "Sales Calendar",
+        "Calendar & itinerary",
         "Installation",
         "Customers",
         "Projects",

@@ -163,8 +163,8 @@ const PAGES: Record<PageKey, Page> = {
   },
   cal: {
     key: "cal",
-    matrixLabel: "Sales Calendar",
-    label: fixed("Sales Calendar"),
+    matrixLabel: "Calendar & itinerary",
+    label: fixed("Calendar & itinerary"),
     href: fixed("/calendar"),
     group: "main",
     built: true,

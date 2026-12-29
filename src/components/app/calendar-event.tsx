@@ -41,8 +41,14 @@ export function CalendarEventLink({ event }: { event: CalendarEvent }) {
       <span className="font-mono tabular-nums text-muted-foreground">
         {event.time}
       </span>
-      <span className="truncate font-medium">{event.title}</span>
-      <span className="truncate text-muted-foreground">{event.detail}</span>
+      <span
+        className={cn("font-medium", event.detail ? "truncate" : "break-words")}
+      >
+        {event.title}
+      </span>
+      {event.detail && (
+        <span className="truncate text-muted-foreground">{event.detail}</span>
+      )}
       {event.tag && (
         <span className="truncate text-muted-foreground">{event.tag}</span>
       )}

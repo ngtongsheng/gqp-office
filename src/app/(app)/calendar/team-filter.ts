@@ -1,29 +1,36 @@
 import type { TeamMember } from "@/lib/auth/team-directory";
 
+export const TEAM_GROUPS = [
+  { value: "sales", label: "Sales team" },
+  { value: "site", label: "Site team" },
+] as const;
+
+export type TeamGroup = (typeof TEAM_GROUPS)[number]["value"];
+
 export type TeamFilter = {
   /** People the "Who" filter offers. */
   choices: TeamMember[];
-  /** What the filter calls "nobody picked": "My team" for a team lead, "Everyone" for the MD. */
-  allLabel: "My team" | "Everyone";
-  /** The person to show, or undefined for the whole team. */
+  /** What is chosen, a group or a person; undefined for everyone. */
+  picked: string | undefined;
+  /** The one person to show, if a name is chosen. */
   who: string | undefined;
+  /** The people in the chosen team, if a team is chosen. */
+  only: ReadonlySet<string> | undefined;
 };
 
-/**
- * The "Who" filter for a manager. `team` is the profile ids they see (public.my_team()), or
- * null for everyone. A person outside the team, e.g. from a hand-edited link, is ignored.
- */
+/** The "Who" filter. A choice it does not offer, e.g. from a hand-edited link, is ignored. */
 export function teamFilter(input: {
   members: readonly TeamMember[];
-  team: readonly string[] | null;
   picked: string | undefined;
+  groups: Readonly<Record<TeamGroup, ReadonlySet<string>>>;
 }): TeamFilter {
-  const { members, team, picked } = input;
-  const choices =
-    team === null ? [...members] : members.filter((m) => team.includes(m.id));
+  const { members, picked, groups } = input;
+  const group = TEAM_GROUPS.find(({ value }) => value === picked)?.value;
+  const who = members.some((m) => m.id === picked) ? picked : undefined;
   return {
-    choices,
-    allLabel: team === null ? "Everyone" : "My team",
-    who: choices.some((m) => m.id === picked) ? picked : undefined,
+    choices: [...members],
+    picked: group ?? who,
+    who,
+    only: group && groups[group],
   };
 }

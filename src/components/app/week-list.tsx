@@ -24,6 +24,8 @@ type WeekListProps<T extends CalendarEvent> = {
   renderEvent?: (event: T) => ReactNode;
   /** Shown for a day with no events. */
   emptyText?: string;
+  /** Something to say under a day's date, e.g. that the person is away. */
+  dayNote?: (date: CalendarDate) => ReactNode;
   /** Where a day's "Add" goes; no "Add" when absent (read-only roles). */
   addHref?: (date: CalendarDate) => string;
 };
@@ -36,6 +38,7 @@ export function WeekList<T extends CalendarEvent>({
   renderEvent,
   emptyText = "Nothing planned.",
   addHref,
+  dayNote,
 }: WeekListProps<T>) {
   return (
     <ul className="flex flex-col divide-y rounded-lg border bg-card">
@@ -60,6 +63,7 @@ export function WeekList<T extends CalendarEvent>({
                 <p className="font-mono text-xs tabular-nums text-muted-foreground">
                   {formatDate(date)}
                 </p>
+                {dayNote?.(date)}
               </div>
               {addHref && (
                 <Link

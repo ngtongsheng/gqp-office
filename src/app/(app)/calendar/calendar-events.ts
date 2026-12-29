@@ -60,7 +60,9 @@ export function eventsByDay(input: {
       tone: awaitingReply || due ? "warn" : activityStatusTone[activity.status],
       href: awaitingReply
         ? replyHref(day)
-        : `/customers/${activity.contact_id}`,
+        : activity.contact_id
+          ? `/customers/${activity.contact_id}`
+          : "/calendar",
       muted: activity.status === "cancelled",
       awaitingReply,
       tag,

@@ -10,7 +10,7 @@ Job roles: MD, Sales Director, Marketing Director, Salesperson, HR & Accounts, S
 - [Header and sidebar](#header-and-sidebar)
 - [Sign in](#sign-in)
 - [Dashboard](#dashboard)
-- [Sales Calendar](#sales-calendar)
+- [Calendar & itinerary](#calendar--itinerary)
 - [Log work](#log-work)
 - [Installation](#installation)
 - [Costing](#costing)
@@ -67,9 +67,10 @@ Used by: MD, Sales Director, BD Director, Sales, HR & Accounts, Purchasing.
 
 ![Team dashboard with attention list, monthly figures and a per-salesperson table](screenshots/dashboard.jpg)
 
-## Sales Calendar
+## Calendar & itinerary
+- **The team's week**: everybody sees every sales and site diary side by side (names across the top, the MD has no column), each appointment as time and company. Directors cannot open another team's customer from it.
 Three tabs: Week, Monthly list and Weekly outcomes. Add a visit or follow-up from any day, or **Plan a call**.
-Managers get a **Who** filter ("My team" or one person).
+A **Who** filter shows everyone, the sales team (with the sales directors), the site team or one person. The week shows **On leave** to everybody on approved leave days (holidays and days off not counted), without the leave type or reason. Public holidays keyed in on the Leave page show by name on their day.
 
 Each visit ends with **Log outcome**: the result, what was learned (15 characters or more), an optional project lead
 and a next step with a follow-up date. Logging after the visit is recorded as late. A visit still planned after its

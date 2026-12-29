@@ -81,7 +81,9 @@ export function MonthlyList({
                   href={
                     awaiting
                       ? replyHref(activityDay(row.starts_at))
-                      : `/customers/${row.contact_id}`
+                      : row.contact_id
+                        ? `/customers/${row.contact_id}`
+                        : "/calendar"
                   }
                   className="font-medium hover:underline"
                 >

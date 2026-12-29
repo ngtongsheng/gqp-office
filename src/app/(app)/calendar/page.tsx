@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
-import { isManager } from "@/lib/auth/job-role";
-import { loadMyTeam } from "@/lib/auth/my-team";
+import { canLeadTeam, isManager } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { weekDays } from "@/lib/domain/calendar-grid";
 import { todayMyt } from "@/lib/format/date";
 import { canLogActivity } from "../activities/activity-access";
+import { loadHolidays } from "../leave/leave-data";
 import { AddActivityDialog } from "./add-activity-dialog";
 import {
   loadCalendarActivities,
@@ -23,16 +23,21 @@ import {
 } from "./calendar-params";
 import { calendarPeriod } from "./calendar-period";
 import { CalendarToolbar } from "./calendar-toolbar";
+import { loadColumnIds } from "./load-column-ids";
+import { loadLeaveDays } from "./load-leave-days";
+import { loadTeamDiary } from "./load-team-diary";
 import { MonthlyList } from "./monthly-list";
 import { PlanCallDialog } from "./plan-call-dialog";
-import { teamFilter } from "./team-filter";
+import { TEAM_GROUPS, teamFilter } from "./team-filter";
+import { TeamWeek } from "./team-week";
+import { teamWeekColumns } from "./team-week-columns";
 import { TodaysCalls } from "./todays-calls";
 import { ViewTabs } from "./view-tabs";
 import { WeekView } from "./week-view";
 import { WeeklyOutcomes } from "./weekly-outcomes";
 import { defaultOutcomesDate } from "./weekly-outcomes-data";
 
-export const metadata: Metadata = { title: "Sales Calendar" };
+export const metadata: Metadata = { title: "Calendar & itinerary" };
 
 export default async function SalesCalendarPage({
   searchParams,
@@ -50,36 +55,80 @@ export default async function SalesCalendarPage({
       ? { ...parsed, date: defaultOutcomesDate(today) }
       : parsed;
   const canAdd = canLogActivity(me.jobRole);
-  const manager = isManager(me.jobRole);
-
-  const [team, myTeamIds] = await Promise.all([
+  const [team, columnIds] = await Promise.all([
     getTeamDirectory(),
-    manager ? loadMyTeam() : Promise.resolve(null),
+    loadColumnIds(),
   ]);
-  // Salespeople see their own diary; managers look at one person or their whole team.
-  const filter = manager
-    ? teamFilter({ members: team, team: myTeamIds, picked: params.who })
-    : undefined;
-  const personId = filter ? filter.who : me.id;
+  // Everybody sees everyone's week; the MD is offered only to themself.
+  const filter = teamFilter({
+    members: team.filter(
+      (m) => !columnIds.hiddenIds.has(m.id) || m.id === me.id,
+    ),
+    picked: typeof query.who === "string" ? query.who : undefined,
+    groups: columnIds.groups,
+  });
+  const personId = filter.who;
   const showOwner = personId === undefined;
+  const { only } = filter;
 
   const period = calendarPeriod(view, params.date);
-  const [activities, todaysCalls, customers] = await Promise.all([
-    loadCalendarActivities({
-      meId: me.id,
-      personId,
-      from: period.from,
-      to: period.to,
-    }),
-    canAdd ? loadTodaysCalls(me.id, today) : Promise.resolve([]),
-    canAdd && (params.add || params.call)
-      ? loadCustomerOptions()
-      : Promise.resolve(null),
-  ]);
+  const [ownActivities, teamDiary, leave, holidays, todaysCalls, customers] =
+    await Promise.all([
+      loadCalendarActivities({
+        meId: me.id,
+        personId,
+        from: period.from,
+        to: period.to,
+      }),
+      // Directors' own access stops at their team; the diary fills in the rest.
+      canLeadTeam(me.jobRole)
+        ? loadTeamDiary(period.from, period.to)
+        : Promise.resolve([]),
+      loadLeaveDays(period.from, period.to),
+      loadHolidays(),
+      canAdd ? loadTodaysCalls(me.id, today) : Promise.resolve([]),
+      canAdd && (params.add || params.call)
+        ? loadCustomerOptions()
+        : Promise.resolve(null),
+    ]);
+  const holidayOn = new Map(holidays.map(({ day, name }) => [day, name]));
+  const seen = new Set(ownActivities.map((a) => a.id));
+  const activities = [
+    ...ownActivities,
+    ...teamDiary.filter(
+      (a) => !seen.has(a.id) && (!personId || a.owner_id === personId),
+    ),
+  ]
+    // A chosen team: their own appointments and the ones they were asked along to.
+    .filter(
+      (a) =>
+        !only ||
+        only.has(a.owner_id) ||
+        a.activity_invitees.some(
+          (i) => i.status !== "declined" && only.has(i.profile_id),
+        ),
+    )
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const nameOf = new Map(team.map((member) => [member.id, member.name]));
+  // Nobody picked: everyone side by side.
+  const columns =
+    view === "week" && showOwner
+      ? teamWeekColumns({
+          choices: filter.choices.filter((m) => !only || only.has(m.id)),
+          ...columnIds,
+          // Anyone with something in the week, leave included.
+          busyIds: new Set([
+            ...activities.map((a) => a.owner_id),
+            ...leave.keys(),
+          ]),
+        })
+      : undefined;
 
   const href = (patch: Partial<CalendarParams>) =>
-    calendarHref({ view, who: filter?.who, ...patch }, "/calendar", "week");
+    calendarHref({ view, who: filter.picked, ...patch }, "/calendar", "week");
+  const addOn = canAdd
+    ? (date: string) => href({ date: params.date, add: date })
+    : undefined;
   const replyHref = (day: string) => href({ view: "week", date: day });
   const closeHref = href({ date: params.date });
 
@@ -89,13 +138,15 @@ export default async function SalesCalendarPage({
       (a.type === "visit" || a.type === "site_visit" || a.type === "walk_in"),
   ).length;
   const planned = activities.filter((a) => a.status === "planned").length;
-  const teamLabel = filter?.allLabel === "My team" ? "my team" : "whole team";
+
+  const group = TEAM_GROUPS.find(({ value }) => value === filter.picked);
+  const scope = group?.label.toLowerCase() ?? (showOwner ? "whole team" : "");
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Calendar & itinerary"
-        description={`${visitsDone} visits done · ${planned} planned this ${period.isMonth ? "month" : "week"}${showOwner && manager ? ` · ${teamLabel}` : ""}`}
+        description={`${visitsDone} visits done · ${planned} planned this ${period.isMonth ? "month" : "week"}${scope ? ` · ${scope}` : ""}`}
         actions={
           <>
             <ViewTabs current={view} href={href} />
@@ -124,24 +175,36 @@ export default async function SalesCalendarPage({
         href={href}
         filter={filter}
       />
-      {view === "week" && (
-        <WeekView
-          days={weekDays(params.date)}
-          today={today}
-          eventsByDay={eventsByDay({
-            activities,
-            meId: me.id,
-            personId,
-            nameOf,
-            replyHref,
-          })}
-          addHref={
-            canAdd
-              ? (date) => href({ date: params.date, add: date })
-              : undefined
-          }
-        />
-      )}
+      {view === "week" &&
+        (columns ? (
+          <TeamWeek
+            days={weekDays(params.date)}
+            today={today}
+            people={columns}
+            activities={activities}
+            meId={me.id}
+            nameOf={nameOf}
+            replyHref={replyHref}
+            addHref={addOn}
+            leave={leave}
+            holidayOn={holidayOn}
+          />
+        ) : (
+          <WeekView
+            days={weekDays(params.date)}
+            today={today}
+            eventsByDay={eventsByDay({
+              activities,
+              meId: me.id,
+              personId,
+              nameOf,
+              replyHref,
+            })}
+            addHref={addOn}
+            leaveDays={personId ? leave.get(personId) : undefined}
+            holidayOn={holidayOn}
+          />
+        ))}
       {view === "list" && (
         <MonthlyList
           activities={activities}
@@ -152,14 +215,17 @@ export default async function SalesCalendarPage({
         />
       )}
       {view === "outcomes" && (
-        <WeeklyOutcomes me={me} date={params.date} picked={filter?.who} />
+        <WeeklyOutcomes
+          me={me}
+          date={params.date}
+          picked={isManager(me.jobRole) ? filter.who : undefined}
+        />
       )}
       <p className="text-sm text-muted-foreground">
         Green = completed · Blue = planned · Amber = outcome not logged · Grey =
-        cancelled · Dashed amber = invitation waiting for your reply. "+ Eddie
-        ?" means Eddie has not replied yet. Only completed visits and site
-        visits count toward the 50-visit target; calls and online meetings keep
-        a customer active.
+        cancelled · Dashed amber = invitation waiting for your reply. Only
+        completed visits and site visits count toward the 50-visit target; calls
+        and online meetings keep a customer active.
       </p>
       {params.add && customers && (
         <AddActivityDialog

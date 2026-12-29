@@ -1,40 +1,27 @@
-import { expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { teamFilter } from "./team-filter";
 
-const eddie = { id: "e", name: "Eddie" };
-const arun = { id: "a", name: "Arun" };
-const mei = { id: "m", name: "Mei" };
-const members = [arun, eddie, mei];
+const members = [
+  { id: "eddie", name: "Eddie" },
+  { id: "awal", name: "Awal" },
+];
+const groups = { sales: new Set(["eddie"]), site: new Set(["awal"]) };
 
-test("the MD sees everyone and can pick anyone", () => {
-  expect(teamFilter({ members, team: null, picked: "m" })).toEqual({
-    choices: members,
-    allLabel: "Everyone",
-    who: "m",
+const pick = (picked: string | undefined) =>
+  teamFilter({ members, picked, groups });
+
+describe("teamFilter", () => {
+  it("shows everyone until something is picked", () => {
+    expect(pick(undefined).picked).toBeUndefined();
   });
-});
 
-test("a team lead is offered only their team, under the name My team", () => {
-  expect(teamFilter({ members, team: ["e", "a"], picked: undefined })).toEqual({
-    choices: [arun, eddie],
-    allLabel: "My team",
-    who: undefined,
+  it("picks one name or one team", () => {
+    expect(pick("eddie").who).toBe("eddie");
+    expect(pick("site").who).toBeUndefined();
+    expect(pick("site").only).toEqual(new Set(["awal"]));
   });
-});
 
-test("a person outside the team falls back to the whole team", () => {
-  expect(teamFilter({ members, team: ["e", "a"], picked: "m" }).who).toBe(
-    undefined,
-  );
-  expect(teamFilter({ members, team: ["e"], picked: "nobody" }).who).toBe(
-    undefined,
-  );
-});
-
-test("a lead with no one else on the team still gets the filter for themself", () => {
-  expect(teamFilter({ members, team: ["e"], picked: "e" })).toEqual({
-    choices: [eddie],
-    allLabel: "My team",
-    who: "e",
+  it("ignores a choice it does not offer", () => {
+    expect(pick("someone").picked).toBeUndefined();
   });
 });
