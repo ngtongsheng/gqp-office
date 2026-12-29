@@ -107,6 +107,11 @@ beforeAll(async () => {
     "update public.profiles set job_role = 'sales', reports_to = $1 where id = $2",
     [t.profileIds.bd, beeId],
   );
+  // "sales" is in the Sales Director's team; bee is in the Marketing Director's.
+  await t.db.query("update public.profiles set reports_to = $1 where id = $2", [
+    t.profileIds.director,
+    t.profileIds.sales,
+  ]);
   mine = await addQuote("sales", "GQ-1001");
   bees = await addQuote(beeId, "GQ-1002");
 });
@@ -154,7 +159,11 @@ describe.each(quoteTables)("who reads %s", (table, key) => {
     expect(await idsIn("bd", table)).toEqual([bees[key]]);
   });
 
-  it.each(["md", "director", "support", "accounts"] as const)(
+  it("a Sales Director reads their team's only", async () => {
+    expect(await idsIn("director", table)).toEqual([mine[key]]);
+  });
+
+  it.each(["md", "support", "accounts"] as const)(
     "%s reads all",
     async (jobRole) => {
       const rows = await idsIn(jobRole, table);
@@ -385,8 +394,12 @@ describe("FOB enquiries", () => {
     expect(await idsIn("sales", "fob_enquiries")).toEqual([mineId]);
   });
 
-  it("the director reads all", async () => {
-    expect(await idsIn("director", "fob_enquiries")).toEqual(
+  it("a Sales Director reads their team's only", async () => {
+    expect(await idsIn("director", "fob_enquiries")).toEqual([mineId]);
+  });
+
+  it("the MD reads all", async () => {
+    expect(await idsIn("md", "fob_enquiries")).toEqual(
       expect.arrayContaining([mineId, beesId]),
     );
   });
