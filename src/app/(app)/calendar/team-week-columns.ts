@@ -8,11 +8,11 @@ export function teamWeekColumns(input: {
   choices: readonly TeamMember[];
   shownIds: ReadonlySet<string>;
   hiddenIds: ReadonlySet<string>;
-  ownerIds: ReadonlySet<string>;
+  busyIds: ReadonlySet<string>;
 }): TeamMember[] {
   return input.choices.filter(
     (member) =>
       !input.hiddenIds.has(member.id) &&
-      (input.shownIds.has(member.id) || input.ownerIds.has(member.id)),
+      (input.shownIds.has(member.id) || input.busyIds.has(member.id)),
   );
 }

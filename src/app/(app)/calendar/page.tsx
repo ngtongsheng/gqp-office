@@ -23,10 +23,11 @@ import {
 import { calendarPeriod } from "./calendar-period";
 import { CalendarToolbar } from "./calendar-toolbar";
 import { loadColumnIds } from "./load-column-ids";
+import { loadLeaveDays } from "./load-leave-days";
 import { loadTeamDiary } from "./load-team-diary";
 import { MonthlyList } from "./monthly-list";
 import { PlanCallDialog } from "./plan-call-dialog";
-import { teamFilter } from "./team-filter";
+import { TEAM_GROUPS, teamFilter } from "./team-filter";
 import { TeamWeek } from "./team-week";
 import { teamWeekColumns } from "./team-week-columns";
 import { TodaysCalls } from "./todays-calls";
@@ -62,48 +63,66 @@ export default async function SalesCalendarPage({
     members: team.filter(
       (m) => !columnIds.hiddenIds.has(m.id) || m.id === me.id,
     ),
-    picked: params.who,
+    picked: typeof query.who === "string" ? query.who : undefined,
+    groups: columnIds.groups,
   });
   const personId = filter.who;
   const showOwner = personId === undefined;
+  const { only } = filter;
 
   const period = calendarPeriod(view, params.date);
-  const [ownActivities, teamDiary, todaysCalls, customers] = await Promise.all([
-    loadCalendarActivities({
-      meId: me.id,
-      personId,
-      from: period.from,
-      to: period.to,
-    }),
-    // Directors' own access stops at their team; the diary fills in the rest.
-    canLeadTeam(me.jobRole)
-      ? loadTeamDiary(period.from, period.to)
-      : Promise.resolve([]),
-    canAdd ? loadTodaysCalls(me.id, today) : Promise.resolve([]),
-    canAdd && (params.add || params.call)
-      ? loadCustomerOptions()
-      : Promise.resolve(null),
-  ]);
+  const [ownActivities, teamDiary, leave, todaysCalls, customers] =
+    await Promise.all([
+      loadCalendarActivities({
+        meId: me.id,
+        personId,
+        from: period.from,
+        to: period.to,
+      }),
+      // Directors' own access stops at their team; the diary fills in the rest.
+      canLeadTeam(me.jobRole)
+        ? loadTeamDiary(period.from, period.to)
+        : Promise.resolve([]),
+      loadLeaveDays(period.from, period.to),
+      canAdd ? loadTodaysCalls(me.id, today) : Promise.resolve([]),
+      canAdd && (params.add || params.call)
+        ? loadCustomerOptions()
+        : Promise.resolve(null),
+    ]);
   const seen = new Set(ownActivities.map((a) => a.id));
   const activities = [
     ...ownActivities,
     ...teamDiary.filter(
       (a) => !seen.has(a.id) && (!personId || a.owner_id === personId),
     ),
-  ].sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  ]
+    // A chosen team: their own appointments and the ones they were asked along to.
+    .filter(
+      (a) =>
+        !only ||
+        only.has(a.owner_id) ||
+        a.activity_invitees.some(
+          (i) => i.status !== "declined" && only.has(i.profile_id),
+        ),
+    )
+    .sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
   const nameOf = new Map(team.map((member) => [member.id, member.name]));
   // Nobody picked: everyone side by side.
   const columns =
     view === "week" && showOwner
       ? teamWeekColumns({
-          choices: filter.choices,
+          choices: filter.choices.filter((m) => !only || only.has(m.id)),
           ...columnIds,
-          ownerIds: new Set(activities.map((a) => a.owner_id)),
+          // Anyone with something in the week, leave included.
+          busyIds: new Set([
+            ...activities.map((a) => a.owner_id),
+            ...leave.keys(),
+          ]),
         })
       : undefined;
 
   const href = (patch: Partial<CalendarParams>) =>
-    calendarHref({ view, who: filter.who, ...patch }, "/calendar", "week");
+    calendarHref({ view, who: filter.picked, ...patch }, "/calendar", "week");
   const addOn = canAdd
     ? (date: string) => href({ date: params.date, add: date })
     : undefined;
@@ -117,11 +136,14 @@ export default async function SalesCalendarPage({
   ).length;
   const planned = activities.filter((a) => a.status === "planned").length;
 
+  const group = TEAM_GROUPS.find(({ value }) => value === filter.picked);
+  const scope = group?.label.toLowerCase() ?? (showOwner ? "whole team" : "");
+
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
         title="Calendar & itinerary"
-        description={`${visitsDone} visits done · ${planned} planned this ${period.isMonth ? "month" : "week"}${showOwner ? " · whole team" : ""}`}
+        description={`${visitsDone} visits done · ${planned} planned this ${period.isMonth ? "month" : "week"}${scope ? ` · ${scope}` : ""}`}
         actions={
           <>
             <ViewTabs current={view} href={href} />
@@ -161,6 +183,7 @@ export default async function SalesCalendarPage({
             nameOf={nameOf}
             replyHref={replyHref}
             addHref={addOn}
+            leave={leave}
           />
         ) : (
           <WeekView
@@ -174,6 +197,7 @@ export default async function SalesCalendarPage({
               replyHref,
             })}
             addHref={addOn}
+            leaveDays={personId ? leave.get(personId) : undefined}
           />
         ))}
       {view === "list" && (

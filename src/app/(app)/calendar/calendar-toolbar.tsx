@@ -11,7 +11,7 @@ import {
 import type { CalendarDate } from "@/lib/format/date";
 import type { CalendarParams, CalendarView } from "./calendar-params";
 import { stepDate } from "./calendar-params";
-import type { TeamFilter } from "./team-filter";
+import { TEAM_GROUPS, type TeamFilter } from "./team-filter";
 
 const ALL = "all";
 
@@ -60,12 +60,17 @@ export function CalendarToolbar({
         <form action="/calendar" className="ml-auto flex items-center gap-2">
           {view !== "week" && <input type="hidden" name="view" value={view} />}
           <input type="hidden" name="date" value={date} />
-          <Select name="who" defaultValue={filter.who ?? ALL}>
-            <SelectTrigger aria-label="Salesperson" className="w-44">
+          <Select name="who" defaultValue={filter.picked ?? ALL}>
+            <SelectTrigger aria-label="Who" className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Everyone</SelectItem>
+              {TEAM_GROUPS.map((group) => (
+                <SelectItem key={group.value} value={group.value}>
+                  {group.label}
+                </SelectItem>
+              ))}
               {filter.choices.map((member) => (
                 <SelectItem key={member.id} value={member.id}>
                   {member.name}

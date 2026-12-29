@@ -5,6 +5,7 @@ import {
 import { WeekList } from "@/components/app/week-list";
 import type { CalendarDate } from "@/lib/format/date";
 import { InvitationCard } from "./invitation-card";
+import { LeaveLabel } from "./leave-label";
 import { simpleEvent } from "./simple-event";
 
 type WeekViewProps = {
@@ -13,16 +14,28 @@ type WeekViewProps = {
   eventsByDay: ReadonlyMap<CalendarDate, CalendarEvent[]>;
   /** Where a day's "Add" goes; absent for read-only roles. */
   addHref?: (date: CalendarDate) => string;
+  /** The chosen person's days away. */
+  leaveDays?: ReadonlyMap<CalendarDate, string>;
 };
 
 /** The Week tab: one row per day, an invitation waiting for a reply shown with its answers. */
-export function WeekView({ days, today, eventsByDay, addHref }: WeekViewProps) {
+export function WeekView({
+  days,
+  today,
+  eventsByDay,
+  addHref,
+  leaveDays,
+}: WeekViewProps) {
   return (
     <WeekList
       days={days}
       today={today}
       eventsByDay={eventsByDay}
       addHref={addHref}
+      dayNote={(date) => {
+        const text = leaveDays?.get(date);
+        return text && <LeaveLabel text={text} />;
+      }}
       renderEvent={(event) =>
         event.awaitingReply ? (
           <InvitationCard event={event} />

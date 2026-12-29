@@ -15,7 +15,7 @@ describe("teamWeekColumns", () => {
       choices,
       shownIds: new Set(["awal", "eddie", "outside-my-team"]),
       hiddenIds: new Set(["vicky"]),
-      ownerIds: new Set(["vicky", "wm"]),
+      busyIds: new Set(["vicky", "wm"]),
     });
     expect(columns.map((member) => member.name)).toEqual([
       "Awal",

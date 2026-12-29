@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import type { CalendarActivity } from "./calendar-data";
 import { eventsByDay } from "./calendar-events";
 import { InvitationCard } from "./invitation-card";
+import { LeaveLabel } from "./leave-label";
+import type { LeaveDays } from "./load-leave-days";
 import { simpleEvent } from "./simple-event";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -29,6 +31,7 @@ type TeamWeekProps = {
   replyHref: (day: CalendarDate) => string;
   /** Where a day's "Add" goes; absent for read-only roles. */
   addHref?: (date: CalendarDate) => string;
+  leave: LeaveDays;
 };
 
 /** The whole team's week: names across the top, days down the side. */
@@ -41,6 +44,7 @@ export function TeamWeek({
   nameOf,
   replyHref,
   addHref,
+  leave,
 }: TeamWeekProps) {
   const diaries = people.map((person) => ({
     person,
@@ -111,6 +115,11 @@ export function TeamWeek({
                   className="border-l p-1 align-top whitespace-normal"
                 >
                   <div className="grid gap-1">
+                    {leave.get(person.id)?.has(date) && (
+                      <LeaveLabel
+                        text={leave.get(person.id)?.get(date) ?? ""}
+                      />
+                    )}
                     {(byDay.get(date) ?? []).map((event) =>
                       event.awaitingReply ? (
                         <InvitationCard key={event.id} event={event} />
