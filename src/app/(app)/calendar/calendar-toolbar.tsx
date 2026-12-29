@@ -65,7 +65,7 @@ export function CalendarToolbar({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>{filter.allLabel}</SelectItem>
+              <SelectItem value={ALL}>Everyone</SelectItem>
               {filter.choices.map((member) => (
                 <SelectItem key={member.id} value={member.id}>
                   {member.name}

@@ -5,6 +5,7 @@ import {
 import { WeekList } from "@/components/app/week-list";
 import type { CalendarDate } from "@/lib/format/date";
 import { InvitationCard } from "./invitation-card";
+import { simpleEvent } from "./simple-event";
 
 type WeekViewProps = {
   days: CalendarDate[];
@@ -26,7 +27,7 @@ export function WeekView({ days, today, eventsByDay, addHref }: WeekViewProps) {
         event.awaitingReply ? (
           <InvitationCard event={event} />
         ) : (
-          <CalendarEventLink event={event} />
+          <CalendarEventLink event={simpleEvent(event)} />
         )
       }
     />
