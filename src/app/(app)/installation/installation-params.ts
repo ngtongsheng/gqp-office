@@ -3,17 +3,12 @@ import { type CalendarParams, calendarHref } from "../calendar/calendar-params";
 
 export const INSTALLATION_PATH = "/installation";
 
-/** The page's views: the calendar, the site supervisors' bookings and the installer directory (demo: S.iView "jobs", "sup" and "dir"). */
-export const INSTALLATION_TABS = [
-  "installers",
-  "supervisors",
-  "contacts",
-] as const;
+/** The page's views: the calendar and the installer directory (demo: S.iView "jobs" and "dir"). */
+export const INSTALLATION_TABS = ["installers", "contacts"] as const;
 export type InstallationTab = (typeof INSTALLATION_TABS)[number];
 
 export const INSTALLATION_TAB_LABEL: Record<InstallationTab, string> = {
   installers: "Installers",
-  supervisors: "Site supervisors",
   contacts: "Installer contacts",
 };
 

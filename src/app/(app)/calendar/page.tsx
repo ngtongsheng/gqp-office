@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
-import { canLeadTeam, isManager } from "@/lib/auth/job-role";
+import { canAnswerBookings, canLeadTeam, isManager } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { weekDays } from "@/lib/domain/calendar-grid";
 import { todayMyt } from "@/lib/format/date";
+import { getT } from "@/lib/i18n/server-t";
 import { canLogActivity } from "../activities/activity-access";
 import { loadHolidays } from "../leave/leave-data";
 import { AddActivityDialog } from "./add-activity-dialog";
@@ -27,7 +28,9 @@ import { loadColumnIds } from "./load-column-ids";
 import { loadLeaveDays } from "./load-leave-days";
 import { loadTeamDiary } from "./load-team-diary";
 import { MonthlyList } from "./monthly-list";
+import { PendingBookingsBanner } from "./pending-bookings-banner";
 import { PlanCallDialog } from "./plan-call-dialog";
+import { SupervisorBookings } from "./supervisor-bookings";
 import { TEAM_GROUPS, teamFilter } from "./team-filter";
 import { TeamWeek } from "./team-week";
 import { teamWeekColumns } from "./team-week-columns";
@@ -54,6 +57,11 @@ export default async function SalesCalendarPage({
     view === "outcomes" && query.date === undefined
       ? { ...parsed, date: defaultOutcomesDate(today) }
       : parsed;
+  if (view === "supervisors") {
+    return (
+      <SupervisorBookings t={await getT(me.language)} me={me} params={params} />
+    );
+  }
   const canAdd = canLogActivity(me.jobRole);
   const [team, columnIds] = await Promise.all([
     getTeamDirectory(),
@@ -167,6 +175,9 @@ export default async function SalesCalendarPage({
           </>
         }
       />
+      {canAnswerBookings(me.jobRole) && (
+        <PendingBookingsBanner supervisorId={me.id} />
+      )}
       <TodaysCalls calls={todaysCalls} />
       <CalendarToolbar
         view={view}

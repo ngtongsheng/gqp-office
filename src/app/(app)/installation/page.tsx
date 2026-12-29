@@ -6,8 +6,6 @@ import { MonthCalendar } from "@/components/app/month-calendar";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import {
-  canAnswerBookings,
-  canBookSiteSupervisor,
   canEditInstallers,
   canScheduleJobs,
   canSetNextDoNumber,
@@ -27,13 +25,7 @@ import { getT } from "@/lib/i18n/server-t";
 import { createClient } from "@/lib/supabase/server";
 import { parseCalendarParams, stepDate } from "../calendar/calendar-params";
 import { AddJobDialog } from "./add-job-dialog";
-import {
-  loadBookableProjects,
-  loadCalendarBookings,
-  loadPendingBookingDays,
-  loadSiteSupervisors,
-} from "./booking-data";
-import { BookingDialog } from "./booking-form";
+import { loadSiteSupervisors } from "./booking-data";
 import { calendarItems } from "./calendar-items";
 import { loadCalendarJobs } from "./calendar-jobs";
 import { loadNextDoNumber } from "./do-data";
@@ -50,7 +42,6 @@ import { loadInstallerChoices } from "./installer-data";
 import { JobList } from "./job-list";
 import { loadSalespeople } from "./job-people-data";
 import { loadMofOptions } from "./mof-options";
-import { SupervisorBookings } from "./supervisor-bookings";
 import { loadUnsignedDos } from "./unsigned-do-data";
 import { UnsignedDosPanel } from "./unsigned-dos-panel";
 
@@ -71,7 +62,7 @@ export default async function InstallationPage({
   const description = t(
     canSchedule
       ? "Installations, deliveries and site measurements. A job can run several days."
-      : "Check when installers and site supervisors are free. Ask purchasing, sales support or the site supervisors to schedule jobs; book a site supervisor here if you need one on site.",
+      : "Check when installers are free. Ask purchasing, sales support or the site supervisors to schedule jobs. Book a site supervisor under Calendar & itinerary.",
   );
   if (parseInstallationTab(query.tab) === "contacts") {
     return (
@@ -83,56 +74,34 @@ export default async function InstallationPage({
       />
     );
   }
-  if (parseInstallationTab(query.tab) === "supervisors") {
-    return (
-      <SupervisorBookings
-        t={t}
-        me={me}
-        query={query}
-        title={title}
-        description={description}
-      />
-    );
-  }
   const params = parseCalendarParams(query, todayMyt(), "week");
   const { view } = params;
   const installerId = parseInstallerFilter(query.installer);
   const today = todayMyt();
-  const canBook = canBookSiteSupervisor(me.jobRole);
-  const answersBookings = canAnswerBookings(me.jobRole);
 
   const weeks = view === "month" ? monthWeeks(params.date) : null;
   const days = weeks ? weeks.flat() : weekDays(params.date);
   const from = days[0];
   const to = days[days.length - 1];
 
-  // A Site Supervisor sees their own jobs and bookings; everyone else sees the whole schedule.
+  // A Site Supervisor sees their own jobs; everyone else sees the whole schedule.
   const ownOnly = me.jobRole === "site" ? me.id : null;
   // Someone else's filter does not widen a Site Supervisor's own jobs.
   const supervisorFilter = ownOnly ?? params.who ?? null;
   const [
     jobs,
-    bookings,
     team,
     mofs,
     supervisors,
-    projects,
-    pendingDays,
     installers,
     unsignedDos,
     salespeople,
     nextDoNo,
   ] = await Promise.all([
     loadCalendarJobs(from, to, supervisorFilter, installerId),
-    // A booking has no installer, so filtering by installer leaves none.
-    installerId
-      ? Promise.resolve([])
-      : loadCalendarBookings(from, to, supervisorFilter),
     getTeamDirectory(),
     canSchedule && params.add ? loadMofOptions() : Promise.resolve(null),
     ownOnly ? Promise.resolve([]) : loadSiteSupervisors(),
-    canBook ? loadBookableProjects(me) : Promise.resolve([]),
-    answersBookings ? loadPendingBookingDays(me.id) : Promise.resolve([]),
     loadInstallerChoices(installerId),
     loadUnsignedDos(supervisorFilter, installerId),
     canSchedule ? loadSalespeople() : Promise.resolve([]),
@@ -153,7 +122,7 @@ export default async function InstallationPage({
   const nameOf = new Map(team.map((member) => [member.id, member.name]));
   const eventsByDay = calendarItems({
     jobs,
-    bookings,
+    bookings: [],
     from,
     to,
     supervisorName: (id) => nameOf.get(id) ?? t("Unnamed"),
@@ -187,7 +156,7 @@ export default async function InstallationPage({
       canCorrectDoNo={me.jobRole === "md"}
       canUpdateStatus={canUpdateJobStatus(me.jobRole)}
       canOpenMof={await canOpen(me, "mof")}
-      canAnswerBookings={answersBookings}
+      canAnswerBookings={false}
       addHref={view === "week" ? addHref : undefined}
       emptyText={t("No jobs.")}
     />
@@ -219,13 +188,6 @@ export default async function InstallationPage({
                 <Link href={href({ ...here, view: "week" })}>{t("Week")}</Link>
               </Button>
             </div>
-            {canBook && supervisors.length > 0 && (
-              <BookingDialog
-                supervisors={supervisors}
-                projects={projects}
-                defaultDate={today}
-              />
-            )}
             {nextDoNo && <DoNumberingDialog nextNo={nextDoNo} />}
             {addHref && (
               <Button asChild size="sm">
@@ -238,20 +200,6 @@ export default async function InstallationPage({
           </>
         }
       />
-      {pendingDays[0] && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-warn-bg px-3 py-2 text-sm text-warn">
-          <span className="font-medium">
-            {pendingDays.length} {t("booking")}{" "}
-            {pendingDays.length === 1 ? t("request") : t("requests")}{" "}
-            {t("waiting for you")}
-          </span>
-          <Button asChild size="sm" variant="outline">
-            <Link href={href({ view: "week", date: pendingDays[0] })}>
-              {t("Review")}
-            </Link>
-          </Button>
-        </div>
-      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild size="icon-sm" variant="outline">
           <Link
@@ -328,7 +276,7 @@ export default async function InstallationPage({
       <UnsignedDosPanel t={t} dos={unsignedDos} today={today} />
       <p className="text-sm text-muted-foreground">
         {t(
-          "Jobs: green = done · amber = in progress · blue = scheduled · grey = postponed. Site supervisor bookings: amber = waiting for an answer · green = confirmed · grey = declined.",
+          "Jobs: green = done · amber = in progress · blue = scheduled · grey = postponed.",
         )}
       </p>
       {params.add && mofs && (

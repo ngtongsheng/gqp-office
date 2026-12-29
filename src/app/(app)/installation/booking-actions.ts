@@ -100,7 +100,7 @@ export async function requestBooking(
     return { error: TRY_AGAIN };
   }
 
-  revalidatePath("/installation");
+  revalidatePath("/calendar");
   return { error: null };
 }
 
@@ -143,6 +143,6 @@ export async function answerBooking(
   }
   if (data.length === 0) return { error: NOT_FOUND_BOOKING };
 
-  revalidatePath("/installation");
+  revalidatePath("/calendar");
   return { error: null };
 }

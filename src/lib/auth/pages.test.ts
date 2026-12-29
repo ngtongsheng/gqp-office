@@ -167,6 +167,7 @@ const DEFAULT_NAV: Record<string, { person: Viewer; keys: PageKey[] }> = {
     person: viewer("site"),
     keys: [
       "today",
+      "cal",
       "inst",
       "site",
       "srep",
@@ -180,6 +181,7 @@ const DEFAULT_NAV: Record<string, { person: Viewer; keys: PageKey[] }> = {
     person: viewer("site", { sells: true }),
     keys: [
       "today",
+      "cal",
       "inst",
       "site",
       "srep",
@@ -197,6 +199,7 @@ const DEFAULT_NAV: Record<string, { person: Viewer; keys: PageKey[] }> = {
     person: viewer("ssup"),
     keys: [
       "dash",
+      "cal",
       "inst",
       "mof",
       "do",
@@ -221,6 +224,7 @@ const DEFAULT_NAV: Record<string, { person: Viewer; keys: PageKey[] }> = {
     person: viewer("support"),
     keys: [
       "dash",
+      "cal",
       "cost",
       "mof",
       "do",
@@ -249,6 +253,7 @@ describe("navPagesFor: defaults", () => {
       navPagesFor(person, {}).map((page) => page.label);
     expect(labels(viewer("site"))).toEqual([
       "Log work",
+      "Calendar & itinerary",
       "My schedule",
       "Site Work",
       "My Report",
@@ -259,6 +264,7 @@ describe("navPagesFor: defaults", () => {
     ]);
     expect(labels(viewer("support"))).toEqual([
       "Dashboard",
+      "Calendar & itinerary",
       "Costing",
       "MOF Register",
       "Delivery orders",

@@ -20,8 +20,12 @@ export const bmInstallation: Dictionary = {
   "No jobs this month": "Tiada kerja bulan ini",
   "Use Schedule job to add one.": "Guna Jadualkan kerja untuk menambah.",
   "Nothing is assigned to you yet.": "Belum ada kerja diberikan kepada anda.",
-  "Jobs: green = done · amber = in progress · blue = scheduled · grey = postponed. Site supervisor bookings: amber = waiting for an answer · green = confirmed · grey = declined.":
-    "Kerja: hijau = siap · oren = sedang berjalan · biru = dijadualkan · kelabu = ditangguhkan. Tempahan penyelia tapak: oren = menunggu jawapan · hijau = disahkan · kelabu = ditolak.",
+  "Check when installers are free. Ask purchasing, sales support or the site supervisors to schedule jobs. Book a site supervisor under Calendar & itinerary.":
+    "Semak bila pemasang lapang. Minta bahagian pembelian, sokongan jualan atau penyelia tapak menjadualkan kerja. Tempah penyelia tapak di Calendar & itinerary.",
+  "Check when site supervisors are free, and book one if you need them on site.":
+    "Semak bila penyelia tapak lapang, dan tempah seorang jika anda memerlukannya di tapak.",
+  "Jobs: green = done · amber = in progress · blue = scheduled · grey = postponed.":
+    "Kerja: hijau = siap · oren = sedang berjalan · biru = dijadualkan · kelabu = ditangguhkan.",
   "Installation views": "Paparan pemasangan",
   "Filter by installer": "Tapis ikut pemasang",
   "All installers": "Semua pemasang",

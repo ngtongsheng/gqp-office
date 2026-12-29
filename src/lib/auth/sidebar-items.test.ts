@@ -111,7 +111,14 @@ describe("sidebarItemsFor: matches the demo's sidebar order, divider and Guide",
 
   it("site", () => {
     expect(outline("site")).toEqual({
-      main: ["Log work", "My schedule", "Site Work", "My Report", "My claims"],
+      main: [
+        "Log work",
+        "Calendar & itinerary",
+        "My schedule",
+        "Site Work",
+        "My Report",
+        "My claims",
+      ],
       after: ["Guide", "Tasks", "Tools & Forms", "Leave"],
     });
   });
@@ -123,6 +130,7 @@ describe("sidebarItemsFor: matches the demo's sidebar order, divider and Guide",
     expect(outline("site", false, "bm")).toEqual({
       main: [
         "Rekod kerja",
+        "Calendar & itinerary",
         "Jadual saya",
         "Kerja tapak",
         "Laporan saya",
@@ -140,6 +148,7 @@ describe("sidebarItemsFor: matches the demo's sidebar order, divider and Guide",
     expect(outline("support")).toEqual({
       main: [
         "Dashboard",
+        "Calendar & itinerary",
         "Costing",
         "MOF Register",
         "Delivery orders",

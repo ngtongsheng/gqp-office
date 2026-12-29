@@ -6,6 +6,7 @@ const TABS: { view: CalendarView; label: string }[] = [
   { view: "week", label: "Week" },
   { view: "list", label: "Monthly list" },
   { view: "outcomes", label: "Weekly outcomes" },
+  { view: "supervisors", label: "Site supervisors" },
 ];
 
 /** Switches between the calendar's tabs, keeping the day and the person filter. */

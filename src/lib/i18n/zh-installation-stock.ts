@@ -173,8 +173,12 @@ export const zhInstallationStock: Dictionary = {
   "No jobs this month": "本月没有工作",
   "Use Schedule job to add one.": "用「安排工作」新增。",
   "Nothing is assigned to you yet.": "还没有分配给你的工作。",
-  "Jobs: green = done · amber = in progress · blue = scheduled · grey = postponed. Site supervisor bookings: amber = waiting for an answer · green = confirmed · grey = declined.":
-    "工作: 绿 = 完成 · 橙 = 进行中 · 蓝 = 已安排 · 灰 = 延期。工地主管预约: 橙 = 等回复 · 绿 = 已确认 · 灰 = 已拒绝。",
+  "Check when installers are free. Ask purchasing, sales support or the site supervisors to schedule jobs. Book a site supervisor under Calendar & itinerary.":
+    "查看安装工什么时候有空。请采购、销售支援或工地主管排工作。工地主管请到 Calendar & itinerary 预约。",
+  "Check when site supervisors are free, and book one if you need them on site.":
+    "查看工地主管什么时候有空，需要到工地时可以预约。",
+  "Jobs: green = done · amber = in progress · blue = scheduled · grey = postponed.":
+    "工作: 绿 = 完成 · 橙 = 进行中 · 蓝 = 已安排 · 灰 = 延期。",
   Supervisor: "主管",
   "Purpose · site": "目的 · 工地",
   "Reply:": "回复:",
