@@ -60,17 +60,25 @@ export function CalendarToolbar({
         <form action="/calendar" className="ml-auto flex items-center gap-2">
           {view !== "week" && <input type="hidden" name="view" value={view} />}
           <input type="hidden" name="date" value={date} />
-          <Select name="who" defaultValue={filter.picked ?? ALL}>
+          <Select
+            key={filter.picked}
+            name="who"
+            defaultValue={filter.picked ?? ALL}
+          >
             <SelectTrigger aria-label="Who" className="w-44">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Everyone</SelectItem>
-              {TEAM_GROUPS.map((group) => (
-                <SelectItem key={group.value} value={group.value}>
-                  {group.label}
-                </SelectItem>
-              ))}
+              {view !== "list" && (
+                <>
+                  <SelectItem value={ALL}>Everyone</SelectItem>
+                  {TEAM_GROUPS.map((group) => (
+                    <SelectItem key={group.value} value={group.value}>
+                      {group.label}
+                    </SelectItem>
+                  ))}
+                </>
+              )}
               {filter.choices.map((member) => (
                 <SelectItem key={member.id} value={member.id}>
                   {member.name}
