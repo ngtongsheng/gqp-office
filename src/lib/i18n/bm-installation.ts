@@ -154,4 +154,18 @@ export const bmInstallation: Dictionary = {
   "More than what is left on the MOF.": "Lebih daripada baki pada MOF.",
   "Other items (not on the MOF)": "Item lain (tiada pada MOF)",
   "Delivery date": "Tarikh penghantaran",
+  "Company and the boss's contact first, then the workers. The company name is what shows in the job and PO lists.":
+    "Syarikat dan nombor bos dahulu, kemudian pekerja. Nama syarikat dipaparkan dalam senarai kerja dan PO.",
+  "Company / team name *": "Nama syarikat / pasukan *",
+  "e.g. KV Flooring": "cth. KV Flooring",
+  "Boss name": "Nama bos",
+  "e.g. Chua": "cth. Chua",
+  "Boss contact *": "Nombor bos *",
+  Boss: "Bos",
+  Workers: "Pekerja",
+  Mobile: "Telefon bimbit",
+  "e.g. Ali": "cth. Ali",
+  "Add worker": "Tambah pekerja",
+  "Remove worker": "Buang pekerja",
+  "Team size": "Saiz pasukan",
 };

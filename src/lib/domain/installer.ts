@@ -1,19 +1,31 @@
 import { normaliseMobile } from "./mobile";
 
-/** What an installer can do, as the demo's "Skills" tick list (INST_SKILLS). */
+/** What an installer can do, as the "Skills" tick list. */
 export const INSTALLER_SKILLS = [
   "Carpet tile",
   "Broadloom carpet",
+  "Vinyl tile",
+  "Vinyl sheet",
+  "SPC / vinyl click",
+  "Laminate",
+  "Wallpaper",
+  "Wall panel",
+  "Sticker",
+  "Sports flooring",
+  "Edging / trims",
+  "Levelling",
+  "Others",
+] as const;
+
+/** Skills from the earlier list: offered only to an installer who already has them. */
+export const EARLIER_INSTALLER_SKILLS = [
   "Vinyl tile / sheet",
   "SPC / laminate",
   "Timber",
-  "Wallpaper",
-  "Wall panel",
-  "Sports flooring",
-  "Edging / trims",
   "Epoxy / screeding",
-  "Others",
 ] as const;
+
+export type InstallerWorker = { name: string; mobile: string };
 
 /** The `wa.me` chat link for a Malaysian number as people write it; null when it is not one. */
 export function whatsAppChatLink(phone: string): string | null {
@@ -26,6 +38,8 @@ export type DirectoryInstaller = {
   company: string;
   phone: string;
   phone2: string;
+  bossName: string;
+  workers: readonly InstallerWorker[];
   skills: readonly string[];
   description: string;
   area: string;
@@ -53,6 +67,8 @@ export function filterInstallers<T extends DirectoryInstaller>(
           installer.company,
           installer.phone,
           installer.phone2,
+          installer.bossName,
+          ...installer.workers.flatMap((w) => [w.name, w.mobile]),
           installer.area,
           installer.notes,
           installer.description,

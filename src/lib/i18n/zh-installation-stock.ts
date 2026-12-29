@@ -551,4 +551,18 @@ export const zhInstallationStock: Dictionary = {
   "Delivery summary": "送货总结",
   "Ordered on the MOF": "MOF 订购",
   "On DOs so far": "目前 DO 已列",
+  "Company and the boss's contact first, then the workers. The company name is what shows in the job and PO lists.":
+    "先填公司和老板联络方式，再填工人。工作和 PO 列表显示公司名称。",
+  "Company / team name *": "公司／团队名称 *",
+  "e.g. KV Flooring": "例如 KV Flooring",
+  "Boss name": "老板姓名",
+  "e.g. Chua": "例如 Chua",
+  "Boss contact *": "老板电话 *",
+  Boss: "老板",
+  Workers: "工人",
+  Mobile: "手机",
+  "e.g. Ali": "例如 Ali",
+  "Add worker": "添加工人",
+  "Remove worker": "删除工人",
+  "Team size": "团队人数",
 };

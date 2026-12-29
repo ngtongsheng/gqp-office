@@ -13,6 +13,8 @@ const installer = (
   company: "",
   phone: "",
   phone2: "",
+  bossName: "",
+  workers: [],
   skills: [],
   description: "",
   area: "",
