@@ -331,7 +331,7 @@ function ContactForm({
   );
 }
 
-function DuplicateNotice({
+export function DuplicateNotice({
   duplicate,
   canRequestOwnership,
 }: {

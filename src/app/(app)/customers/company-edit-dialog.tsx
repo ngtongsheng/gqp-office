@@ -30,6 +30,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { submitKeepingValues } from "@/lib/form/submit-keeping-values";
 import { saveCompany } from "./actions";
+import { LocationFields, ShareModeField } from "./company-fields";
 import {
   AccountType,
   AccountTypeLabel,
@@ -46,6 +47,10 @@ export type EditableCompany = {
   accountType: AccountType | null;
   passedBy: string;
   address: string;
+  postcode: string;
+  city: string;
+  state: string;
+  shareMode: string;
   notes: string;
 };
 
@@ -199,6 +204,8 @@ function CompanyEditForm({
             defaultValue={company.address}
           />
         </Field>
+        <LocationFields location={company} />
+        <ShareModeField shareMode={company.shareMode} />
         <Field>
           <FieldLabel htmlFor="companyNotes">Notes</FieldLabel>
           <Textarea

@@ -9,6 +9,8 @@ import { isManager } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { createClient } from "@/lib/supabase/server";
+import { loadCommissionSettings } from "../commission/commission-settings-data";
+import { AddCompanyDialog } from "./add-company-dialog";
 import { CompaniesTable } from "./companies-table";
 import { loadCompanyDetail } from "./company-detail";
 import { parseCompanyFilters } from "./company-rows";
@@ -19,7 +21,6 @@ import {
   canRateCompany,
   canSetAccountType,
 } from "./contact-access";
-import { ContactDialog } from "./contact-form";
 import { parseCustomerFilters, parseCustomersView } from "./customer-filters";
 import { companyImportFields, contactImportFields } from "./customer-import";
 import { importCustomers, previewCustomerImport } from "./import-actions";
@@ -43,7 +44,6 @@ export default async function CustomersPage({
   const params = await searchParams;
   const view = parseCustomersView(params);
   const filters = parseCustomerFilters(params);
-  const supabase = await createClient();
 
   const openCompanyId = companyParam.parse(params.company);
   const closeParams = new URLSearchParams(
@@ -57,8 +57,10 @@ export default async function CustomersPage({
     ? `/customers?${closeParams.toString()}`
     : "/customers";
 
-  const [companiesResult, team, openCompany] = await Promise.all([
+  const supabase = await createClient();
+  const [companiesResult, settings, team, openCompany] = await Promise.all([
     supabase.from("companies").select("id, name, rating").order("name"),
+    loadCommissionSettings(),
     getTeamDirectory(),
     openCompanyId ? loadCompanyDetail(me, openCompanyId) : null,
   ]);
@@ -112,12 +114,12 @@ export default async function CustomersPage({
               />
             )}
             {canAddContact(me.jobRole) && (
-              <ContactDialog
-                companies={companies}
+              <AddCompanyDialog
                 team={team}
-                canSetAccountType={canSetAccountType(me.jobRole)}
-                canRateCompany={canRateCompany(me.jobRole)}
+                me={{ id: me.id, name: me.fullName ?? "you" }}
+                chooses={canSetAccountType(me.jobRole)}
                 canRequestOwnership={canRequestOwnership(me.jobRole, false)}
+                ratePct={settings.baseRatePct}
               />
             )}
           </>

@@ -7,6 +7,7 @@ import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { textField } from "@/lib/form/form-fields";
 import { getT } from "@/lib/i18n/server-t";
 import { createClient } from "@/lib/supabase/server";
+import { companyLocationSchema } from "./company-location";
 import {
   canAddContact,
   canAddPersonToCompany,
@@ -304,6 +305,16 @@ export async function saveCompany(
     return { error: company.error.issues[0]?.message ?? "Check the details." };
   }
 
+  const location = companyLocationSchema.safeParse({
+    postcode: textField(formData, "postcode"),
+    city: textField(formData, "city"),
+    state: textField(formData, "state"),
+    shareMode: textField(formData, "shareMode"),
+  });
+  if (!location.success) {
+    return { error: location.error.issues[0]?.message ?? "Check the address." };
+  }
+
   const supabase = await createClient();
   // RLS lets only the MD and Sales Director update, and hides the row from anyone else.
   const { data, error } = await supabase
@@ -315,6 +326,10 @@ export async function saveCompany(
       account_type: company.data.accountType,
       passed_by: company.data.passedBy,
       address: company.data.address,
+      postcode: location.data.postcode,
+      city: location.data.city,
+      state: location.data.state,
+      share_mode: location.data.shareMode,
       notes: company.data.notes,
     })
     .eq("id", companyId)
