@@ -117,6 +117,18 @@ export function InstallerDirectory({
                         {installer.company}
                       </p>
                     )}
+                    {(installer.bossName || installer.workers.length > 0) && (
+                      <p className="text-xs text-muted-foreground">
+                        {[
+                          installer.bossName &&
+                            `${t("Boss")}: ${installer.bossName}`,
+                          installer.workers.length > 0 &&
+                            `${t("Workers")}: ${installer.workers.length}`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
                     {!installer.active && (
                       <StatusBadge tone="neutral">{t("Inactive")}</StatusBadge>
                     )}

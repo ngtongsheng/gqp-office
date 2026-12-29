@@ -71,9 +71,9 @@ function form(fields: Record<string, string> = {}, skills = ["Timber"]) {
   for (const [key, value] of Object.entries({
     installerId: "",
     name: "  Ahmad   Razak ",
-    company: " KV Flooring ",
+    bossName: " Chua ",
     phone: "012-345 6789",
-    phone2: "",
+    teamSize: "",
     description: "",
     area: "Penang",
     notes: "",
@@ -82,6 +82,13 @@ function form(fields: Record<string, string> = {}, skills = ["Timber"]) {
     data.set(key, value);
   }
   for (const skill of skills) data.append("skills", skill);
+  for (const [name, mobile] of [
+    ["Ali", "013-111 2222"],
+    ["", ""],
+  ]) {
+    data.append("workerName", name);
+    data.append("workerMobile", mobile);
+  }
   return data;
 }
 
@@ -102,9 +109,10 @@ describe("saveInstaller", () => {
     expect(calls[0]?.steps).toEqual(["insert"]);
     expect(calls[0]?.payload).toEqual({
       name: "Ahmad Razak",
-      company: "KV Flooring",
+      boss_name: "Chua",
       phone: "012-345 6789",
-      phone2: null,
+      workers: [{ name: "Ali", mobile: "013-111 2222" }],
+      team_size: null,
       skills: ["Timber"],
       description: null,
       area: "Penang",
@@ -132,14 +140,14 @@ describe("saveInstaller", () => {
     expect(calls[0]?.payload).toMatchObject({ active: true });
   });
 
-  it("asks for the name and the phone number", async () => {
+  it("asks for the company name and the boss contact", async () => {
     const calls = fakeSupabase([saved]);
 
     expect(await saveInstaller(form({ name: "   " }))).toEqual({
-      error: "Key in the name.",
+      error: "Key in the company or team name.",
     });
     expect(await saveInstaller(form({ phone: "" }))).toEqual({
-      error: "Key in the phone number.",
+      error: "Key in the boss contact.",
     });
     expect(calls).toHaveLength(0);
   });

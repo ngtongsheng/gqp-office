@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { canEditInstallers } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
-import { INSTALLER_SKILLS } from "@/lib/domain/installer";
+import {
+  EARLIER_INSTALLER_SKILLS,
+  INSTALLER_SKILLS,
+} from "@/lib/domain/installer";
 import { optionalText, textField } from "@/lib/form/form-fields";
 import { createClient } from "@/lib/supabase/server";
 
@@ -26,16 +29,56 @@ const installerForm = z.object({
     .pipe(
       z
         .string()
-        .min(1, "Key in the name.")
+        .min(1, "Key in the company or team name.")
         .max(100, "Keep the name under 100 characters."),
     ),
-  company: optionalText(100, "Keep the company under 100 characters."),
+  // Earlier details, only on the form of an installer who has them; absent means unchanged.
+  company: optionalText(
+    100,
+    "Keep the company under 100 characters.",
+  ).optional(),
+  phone2: optionalText(30, "Keep phone 2 under 30 characters.").optional(),
+  bossName: optionalText(100, "Keep the boss name under 100 characters."),
   phone: optionalText(30, "Keep the phone number under 30 characters.").refine(
     (value) => value !== null,
-    "Key in the phone number.",
+    "Key in the boss contact.",
   ),
-  phone2: optionalText(30, "Keep phone 2 under 30 characters."),
-  skills: z.array(z.enum(INSTALLER_SKILLS, "Choose skills from the list.")),
+  workers: z.preprocess(
+    // Rows left empty are not workers.
+    (rows) =>
+      Array.isArray(rows)
+        ? rows.filter((row) => row.name?.trim() || row.mobile?.trim())
+        : rows,
+    z
+      .array(
+        z.object({
+          name: z
+            .string()
+            .trim()
+            .max(100, "Keep each worker's name under 100 characters."),
+          mobile: z
+            .string()
+            .trim()
+            .max(30, "Keep each mobile number under 30 characters."),
+        }),
+      )
+      .max(50, "Keep to 50 workers."),
+  ),
+  teamSize: z
+    .string()
+    .trim()
+    .regex(/^\d{0,3}$/, "Key in the team size as a number.")
+    .transform((value) => (value === "" ? null : Number(value)))
+    .refine(
+      (value) => value === null || (value >= 1 && value <= 500),
+      "Team size is from 1 to 500.",
+    ),
+  skills: z.array(
+    z.enum(
+      [...INSTALLER_SKILLS, ...EARLIER_INSTALLER_SKILLS],
+      "Choose skills from the list.",
+    ),
+  ),
   description: optionalText(500, "Keep what they can do under 500 characters."),
   area: optionalText(100, "Keep the area under 100 characters."),
   notes: optionalText(500, "Keep the notes under 500 characters."),
@@ -50,12 +93,20 @@ export async function saveInstaller(
   const me = await requirePage("inst");
   if (!canEditInstallers(me)) return { error: NOT_EDITOR };
 
+  const mobiles = formData.getAll("workerMobile");
+  const earlier = (key: string) =>
+    formData.has(key) ? textField(formData, key) : undefined;
   const parsed = installerForm.safeParse({
     installerId: textField(formData, "installerId"),
     name: textField(formData, "name"),
-    company: textField(formData, "company"),
+    company: earlier("company"),
+    phone2: earlier("phone2"),
+    bossName: textField(formData, "bossName"),
     phone: textField(formData, "phone"),
-    phone2: textField(formData, "phone2"),
+    workers: formData
+      .getAll("workerName")
+      .map((name, row) => ({ name, mobile: mobiles[row] })),
+    teamSize: textField(formData, "teamSize"),
     skills: formData.getAll("skills"),
     description: textField(formData, "description"),
     area: textField(formData, "area"),
@@ -73,6 +124,9 @@ export async function saveInstaller(
     company: installer.company,
     phone: installer.phone,
     phone2: installer.phone2,
+    boss_name: installer.bossName,
+    workers: installer.workers,
+    team_size: installer.teamSize,
     skills: installer.skills,
     description: installer.description,
     area: installer.area,

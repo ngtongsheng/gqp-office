@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -23,11 +24,15 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { INSTALLER_SKILLS } from "@/lib/domain/installer";
+import {
+  EARLIER_INSTALLER_SKILLS,
+  INSTALLER_SKILLS,
+} from "@/lib/domain/installer";
 import { submitKeepingValues } from "@/lib/form/submit-keeping-values";
 import { useT } from "@/lib/i18n/language-context";
 import { saveInstaller } from "./installer-actions";
 import type { InstallerRow } from "./installer-data";
+import { InstallerWorkers } from "./installer-workers";
 
 type InstallerDialogProps = {
   /** The installer to edit; without one the dialog adds a new installer. */
@@ -72,38 +77,43 @@ export function InstallerDialog({ installer, children }: InstallerDialogProps) {
           </DialogTitle>
           <DialogDescription>
             {t(
-              "Name and phone are needed. The rest helps others pick the right installer for a job.",
+              "Company and the boss's contact first, then the workers. The company name is what shows in the job and PO lists.",
             )}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submitKeepingValues(save)}>
           <input type="hidden" name="installerId" value={installer?.id ?? ""} />
           <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="installerName">
+                {t("Company / team name *")}
+              </FieldLabel>
+              <Input
+                id="installerName"
+                name="name"
+                defaultValue={installer?.name}
+                placeholder={t("e.g. KV Flooring")}
+                maxLength={100}
+                required
+              />
+            </Field>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field>
-                <FieldLabel htmlFor="installerName">{t("Name *")}</FieldLabel>
-                <Input
-                  id="installerName"
-                  name="name"
-                  defaultValue={installer?.name}
-                  placeholder={t("e.g. Ahmad")}
-                  maxLength={100}
-                  required
-                />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="installerCompany">
-                  {t("Company")}
+                <FieldLabel htmlFor="installerBoss">
+                  {t("Boss name")}
                 </FieldLabel>
                 <Input
-                  id="installerCompany"
-                  name="company"
-                  defaultValue={installer?.company}
+                  id="installerBoss"
+                  name="bossName"
+                  defaultValue={installer?.bossName}
+                  placeholder={t("e.g. Chua")}
                   maxLength={100}
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="installerPhone">{t("Phone *")}</FieldLabel>
+                <FieldLabel htmlFor="installerPhone">
+                  {t("Boss contact *")}
+                </FieldLabel>
                 <Input
                   id="installerPhone"
                   name="phone"
@@ -115,24 +125,45 @@ export function InstallerDialog({ installer, children }: InstallerDialogProps) {
                   required
                 />
               </Field>
-              <Field>
-                <FieldLabel htmlFor="installerPhone2">
-                  {t("Phone 2")}
-                </FieldLabel>
-                <Input
-                  id="installerPhone2"
-                  name="phone2"
-                  type="tel"
-                  className="font-mono"
-                  defaultValue={installer?.phone2}
-                  maxLength={30}
-                />
-              </Field>
+              {installer?.company && (
+                <Field>
+                  <FieldLabel htmlFor="installerCompany">
+                    {t("Company")}
+                  </FieldLabel>
+                  <Input
+                    id="installerCompany"
+                    name="company"
+                    defaultValue={installer.company}
+                    maxLength={100}
+                  />
+                </Field>
+              )}
+              {installer?.phone2 && (
+                <Field>
+                  <FieldLabel htmlFor="installerPhone2">
+                    {t("Phone 2")}
+                  </FieldLabel>
+                  <Input
+                    id="installerPhone2"
+                    name="phone2"
+                    type="tel"
+                    className="font-mono"
+                    defaultValue={installer.phone2}
+                    maxLength={30}
+                  />
+                </Field>
+              )}
             </div>
+            <InstallerWorkers workers={installer?.workers ?? []} />
             <FieldSet>
               <FieldLegend variant="label">{t("Skills")}</FieldLegend>
               <div className="flex flex-wrap gap-x-4 gap-y-2">
-                {INSTALLER_SKILLS.map((skill) => (
+                {[
+                  ...INSTALLER_SKILLS,
+                  ...EARLIER_INSTALLER_SKILLS.filter((skill) =>
+                    installer?.skills.includes(skill),
+                  ),
+                ].map((skill) => (
                   <Field
                     key={skill}
                     orientation="horizontal"
@@ -169,18 +200,33 @@ export function InstallerDialog({ installer, children }: InstallerDialogProps) {
                 maxLength={500}
               />
             </Field>
-            <Field>
-              <FieldLabel htmlFor="installerArea">
-                {t("Area covered")}
-              </FieldLabel>
-              <Input
-                id="installerArea"
-                name="area"
-                defaultValue={installer?.area}
-                placeholder={t("e.g. Klang Valley, Penang")}
-                maxLength={100}
-              />
-            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="installerArea">
+                  {t("Area covered")}
+                </FieldLabel>
+                <Input
+                  id="installerArea"
+                  name="area"
+                  defaultValue={installer?.area}
+                  placeholder={t("e.g. Klang Valley, Penang")}
+                  maxLength={100}
+                />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="installerTeamSize">
+                  {t("Team size")}
+                </FieldLabel>
+                <Input
+                  id="installerTeamSize"
+                  name="teamSize"
+                  type="number"
+                  min={1}
+                  max={500}
+                  defaultValue={installer?.teamSize ?? ""}
+                />
+              </Field>
+            </div>
             <Field>
               <FieldLabel htmlFor="installerNotes">{t("Notes")}</FieldLabel>
               <Textarea
@@ -212,13 +258,20 @@ export function InstallerDialog({ installer, children }: InstallerDialogProps) {
               </FieldDescription>
             )}
             {error && <FieldError>{error}</FieldError>}
-            <Button type="submit" disabled={pending}>
-              {pending
-                ? t("Saving...")
-                : installer
-                  ? t("Save")
-                  : t("Add installer")}
-            </Button>
+            <div className="flex justify-end gap-2">
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  {t("Cancel")}
+                </Button>
+              </DialogClose>
+              <Button type="submit" disabled={pending}>
+                {pending
+                  ? t("Saving...")
+                  : installer
+                    ? t("Save")
+                    : t("Add installer")}
+              </Button>
+            </div>
           </FieldGroup>
         </form>
       </DialogContent>

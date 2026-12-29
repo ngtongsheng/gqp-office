@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 export type InstallerRow = DirectoryInstaller & {
   id: string;
   jobCount: number;
+  teamSize: number | null;
   /** Start of the latest job, or empty when there is none. */
   lastJobOn: string;
 };
@@ -20,6 +21,9 @@ const installerRows = z.array(
     company: z.string().nullable(),
     phone: z.string().nullable(),
     phone2: z.string().nullable(),
+    boss_name: z.string().nullable(),
+    workers: z.array(z.object({ name: z.string(), mobile: z.string() })),
+    team_size: z.number().nullable(),
     skills: z.array(z.string()),
     description: z.string().nullable(),
     area: z.string().nullable(),
@@ -56,7 +60,7 @@ export async function loadInstallers(): Promise<InstallerRow[]> {
     supabase
       .from("installers")
       .select(
-        "id, name, company, phone, phone2, skills, description, area, notes, active",
+        "id, name, company, phone, phone2, boss_name, workers, team_size, skills, description, area, notes, active",
       )
       .order("name"),
     loadInstallerJobDates(),
@@ -73,6 +77,9 @@ export async function loadInstallers(): Promise<InstallerRow[]> {
     company: row.company ?? "",
     phone: row.phone ?? "",
     phone2: row.phone2 ?? "",
+    bossName: row.boss_name ?? "",
+    workers: row.workers,
+    teamSize: row.team_size,
     skills: row.skills,
     description: row.description ?? "",
     area: row.area ?? "",
