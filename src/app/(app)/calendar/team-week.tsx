@@ -14,6 +14,7 @@ import { type CalendarDate, dayOfWeek, formatDate } from "@/lib/format/date";
 import { cn } from "@/lib/utils";
 import type { CalendarActivity } from "./calendar-data";
 import { eventsByDay } from "./calendar-events";
+import { HolidayLabel } from "./holiday-label";
 import { InvitationCard } from "./invitation-card";
 import { LeaveLabel } from "./leave-label";
 import type { LeaveDays } from "./load-leave-days";
@@ -32,6 +33,8 @@ type TeamWeekProps = {
   /** Where a day's "Add" goes; absent for read-only roles. */
   addHref?: (date: CalendarDate) => string;
   leave: LeaveDays;
+  /** Public holiday names by date, as keyed in on the Leave page. */
+  holidayOn: ReadonlyMap<CalendarDate, string>;
 };
 
 /** The whole team's week: names across the top, days down the side. */
@@ -45,6 +48,7 @@ export function TeamWeek({
   replyHref,
   addHref,
   leave,
+  holidayOn,
 }: TeamWeekProps) {
   const diaries = people.map((person) => ({
     person,
@@ -99,6 +103,9 @@ export function TeamWeek({
                 <p className="font-mono text-xs tabular-nums text-muted-foreground">
                   {formatDate(date).replace(/ \d{4}$/, "")}
                 </p>
+                {holidayOn.has(date) && (
+                  <HolidayLabel name={holidayOn.get(date) ?? ""} />
+                )}
                 {addHref && (
                   <Link
                     href={addHref(date)}

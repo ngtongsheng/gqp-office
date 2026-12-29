@@ -8,6 +8,7 @@ import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { weekDays } from "@/lib/domain/calendar-grid";
 import { todayMyt } from "@/lib/format/date";
 import { canLogActivity } from "../activities/activity-access";
+import { loadHolidays } from "../leave/leave-data";
 import { AddActivityDialog } from "./add-activity-dialog";
 import {
   loadCalendarActivities,
@@ -71,7 +72,7 @@ export default async function SalesCalendarPage({
   const { only } = filter;
 
   const period = calendarPeriod(view, params.date);
-  const [ownActivities, teamDiary, leave, todaysCalls, customers] =
+  const [ownActivities, teamDiary, leave, holidays, todaysCalls, customers] =
     await Promise.all([
       loadCalendarActivities({
         meId: me.id,
@@ -84,11 +85,13 @@ export default async function SalesCalendarPage({
         ? loadTeamDiary(period.from, period.to)
         : Promise.resolve([]),
       loadLeaveDays(period.from, period.to),
+      loadHolidays(),
       canAdd ? loadTodaysCalls(me.id, today) : Promise.resolve([]),
       canAdd && (params.add || params.call)
         ? loadCustomerOptions()
         : Promise.resolve(null),
     ]);
+  const holidayOn = new Map(holidays.map(({ day, name }) => [day, name]));
   const seen = new Set(ownActivities.map((a) => a.id));
   const activities = [
     ...ownActivities,
@@ -184,6 +187,7 @@ export default async function SalesCalendarPage({
             replyHref={replyHref}
             addHref={addOn}
             leave={leave}
+            holidayOn={holidayOn}
           />
         ) : (
           <WeekView
@@ -198,6 +202,7 @@ export default async function SalesCalendarPage({
             })}
             addHref={addOn}
             leaveDays={personId ? leave.get(personId) : undefined}
+            holidayOn={holidayOn}
           />
         ))}
       {view === "list" && (
