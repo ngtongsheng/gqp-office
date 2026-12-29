@@ -21,6 +21,10 @@ const companyRow = z.object({
   account_type: AccountType.nullable(),
   passed_by: z.string().nullable(),
   address: z.string().nullable(),
+  postcode: z.string().nullable(),
+  city: z.string().nullable(),
+  state: z.string().nullable(),
+  share_mode: z.string().nullable(),
   notes: z.string().nullable(),
 });
 
@@ -54,7 +58,7 @@ export async function loadCompanyDetail(me: Profile, id: string) {
   const { data, error } = await supabase
     .from("companies")
     .select(
-      "id, name, company_type, rating, account_type, passed_by, address, notes",
+      "id, name, company_type, rating, account_type, passed_by, address, postcode, city, state, share_mode, notes",
     )
     .eq("id", id)
     .maybeSingle();
@@ -129,6 +133,10 @@ export async function loadCompanyDetail(me: Profile, id: string) {
       accountType: company.account_type,
       passedBy: company.passed_by ?? "",
       address: company.address ?? "",
+      postcode: company.postcode ?? "",
+      city: company.city ?? "",
+      state: company.state ?? "",
+      shareMode: company.share_mode ?? "",
       notes: company.notes ?? "",
     },
     salespeopleNames: salespeopleIds.map(
