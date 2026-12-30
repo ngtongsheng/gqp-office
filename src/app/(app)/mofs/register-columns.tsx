@@ -9,7 +9,6 @@ import { isFinalStage, MOF_STAGE_TONE } from "@/lib/domain/mof-stages";
 import { SITE_STAGE_LABEL, siteStagePercent } from "@/lib/domain/site-stage";
 import { formatDate } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
-import { percent } from "./register-cards";
 import { JobScopeLabel, MofStageLabel } from "./schemas";
 import { StageSelect } from "./stage-select";
 import { paymentCheckedText, type SummaryRow } from "./summary/summary-data";
@@ -18,6 +17,9 @@ import { paymentCheckedText, type SummaryRow } from "./summary/summary-data";
 const CELL = "px-2 text-xs whitespace-normal align-top";
 /** Amounts stay on one line. */
 const AMOUNTS = "px-2 text-xs align-top";
+
+export const percent = (value: number | null) =>
+  value === null ? "–" : `${value.toFixed(1)}%`;
 
 /** Related details share a column; cost and margin only for a person who may see them. */
 export function registerColumns({

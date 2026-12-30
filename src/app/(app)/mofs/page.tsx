@@ -1,4 +1,4 @@
-import { FileText, LayoutDashboard, Plus, Search, Target } from "lucide-react";
+import { FileText, LayoutDashboard, Plus, Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DataTable } from "@/components/app/data-table";
@@ -18,29 +18,26 @@ import {
   canEditRegister,
   canEnterPayments,
   canKeyInMof,
+  canReviewMofSummary,
   isManager,
 } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { summariseCollection } from "@/lib/domain/collection";
-import { salesTotals, yearPace } from "@/lib/domain/order-rollup";
 import { todayMyt } from "@/lib/format/date";
-import { formatRm, sumRm } from "@/lib/format/money";
-import { loadWorkCalendar } from "@/lib/work-calendar";
+import { formatRm } from "@/lib/format/money";
 import {
   loadCollectionOrders,
   loadPaymentThreshold,
 } from "../collection/collection-data";
 import { PaymentsDialog } from "../collection/payments-dialog";
-import { loadDashboardOrders } from "../dashboard/dashboard-orders";
 import { importMofs, previewMofImport } from "./import-actions";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
-import { RegisterCards } from "./register-cards";
 import { registerColumns } from "./register-columns";
-import { SalespersonSalesTable } from "./salesperson-sales";
-import { loadSalesTargets, salespersonSales } from "./salesperson-sales-data";
+import { RegisterSummary } from "./register-summary";
+import { RegisterTabs } from "./register-tabs";
 import { MofStage, MofStageLabel } from "./schemas";
 import {
   inMonth,
@@ -73,6 +70,19 @@ export default async function MofRegisterPage({
     loadSummary(seesCost),
     getTeamDirectory(),
   ]);
+  const canReview = canReviewMofSummary(me.jobRole);
+  if (canReview && params.tab === "summary") {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="MOF register"
+          description="This year's sales and collection. Cancelled orders are left out."
+          actions={<RegisterTabs active="summary" />}
+        />
+        <RegisterSummary rows={all} />
+      </div>
+    );
+  }
   const thisYear = Number(todayMyt().slice(0, 4));
   const years = summaryYears(all, thisYear);
   const year = parseSummaryYear(params.year, years);
@@ -82,23 +92,10 @@ export default async function MofRegisterPage({
   // As the database allows: managers, Purchasing, and salespeople for their own orders.
   const seesPayments =
     ownOnly || isManager(me.jobRole) || me.jobRole === "support";
-  // The boxes are for the people who see cost; everyone else gets the list alone.
-  const orders = seesCost ? await loadDashboardOrders() : null;
-  const thisYearSales = summaryTotals(inYear(all, thisYear));
-  // Targets and everyone's sales: managers and Purchasing, never Sales support.
-  const bySalesperson =
-    orders && (isManager(me.jobRole) || me.jobRole === "support")
-      ? {
-          rows: salespersonSales(orders, await loadSalesTargets(), today),
-          pace: yearPace(today, await loadWorkCalendar("mon-fri")),
-        }
-      : null;
   const [collection, threshold] = seesPayments
     ? await Promise.all([loadCollectionOrders(), loadPaymentThreshold()])
     : [[], 0];
   const moneyOf = new Map(collection.map((order) => [order.id, order]));
-  // Targets are kept on the People page, which only admins open.
-  const canSetTargets = me.role === "admin";
   const filtered =
     year !== null ||
     month !== null ||
@@ -116,6 +113,7 @@ export default async function MofRegisterPage({
         }
         actions={
           <>
+            {canReview && <RegisterTabs active="list" />}
             <DownloadCsvButton
               path={seesCost ? "/mofs/summary/export" : "/mofs/export"}
               query={{
@@ -129,15 +127,7 @@ export default async function MofRegisterPage({
               <Button asChild variant="outline">
                 <Link href="/mofs/dashboard">
                   <LayoutDashboard data-icon="inline-start" />
-                  MOF summary
-                </Link>
-              </Button>
-            )}
-            {canSetTargets && (
-              <Button asChild variant="outline">
-                <Link href="/people">
-                  <Target data-icon="inline-start" />
-                  Targets
+                  Dashboard
                 </Link>
               </Button>
             )}
@@ -169,20 +159,6 @@ export default async function MofRegisterPage({
           </>
         }
       />
-      {orders && (
-        <RegisterCards
-          {...salesTotals(orders, today)}
-          balance={sumRm(orders.map((order) => order.outstanding))}
-          marginPct={thisYearSales.marginPct}
-        />
-      )}
-      {bySalesperson && (
-        <SalespersonSalesTable
-          {...bySalesperson}
-          year={thisYear}
-          monthName={MONTHS[Number(today.slice(5, 7)) - 1]}
-        />
-      )}
       <form action="/mofs" className="flex flex-wrap items-center gap-2">
         <Select name="year" defaultValue={year === null ? ALL : String(year)}>
           <SelectTrigger aria-label="Year" className="w-32">
