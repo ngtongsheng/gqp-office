@@ -1,0 +1,80 @@
+import { allowedMoves } from "@/lib/domain/mof-stages";
+import { formatDayMonth } from "@/lib/format/date";
+import { formatRm } from "@/lib/format/money";
+import { formatQuantity } from "@/lib/format/quantity";
+import { MofStageLabel } from "../schemas";
+import type { SummaryRow } from "../summary/summary-data";
+import { type EditableField, editableField } from "./cell-edits";
+import { cellText, type FullColumn } from "./full-register";
+
+const saved = (row: SummaryRow): Record<EditableField, unknown> => ({
+  mofNo: row.mofNo,
+  received: row.received,
+  qty: row.onlyLineQty,
+  unijoyM2: row.unijoyM2,
+  loaDate: row.loaDate,
+  salespersonId: row.salespersonId,
+  companyName: row.companyName,
+  projectName: row.projectName,
+  scope: row.scope,
+  total: row.invoice,
+  invoiceNo: row.invoiceNo,
+  invoiceDate: row.invoiceDate,
+  customerName: row.customerName,
+  customerMobile: row.customerMobile ?? row.customerContact,
+  installerName: row.installer,
+  retentionPct: row.retentionPct,
+  cost: row.cost,
+  deliveryDate: row.deliveryDate,
+  stage: row.stage,
+  latestUpdate: row.latestUpdate,
+});
+
+const shown = ({ kind, value }: FullColumn, row: SummaryRow) => {
+  const cell = value(row);
+  if (cell === null) return "";
+  if (kind === "daymonth") return formatDayMonth(String(cell));
+  if (kind === "rm") return formatRm(Number(cell));
+  if (kind === "m2" || kind === "qty") return formatQuantity(Number(cell));
+  return cellText(kind, cell);
+};
+
+/** The register as the spreadsheet needs it: plain text the browser can hold. */
+export function sheetRows(
+  columns: readonly FullColumn[],
+  rows: readonly SummaryRow[],
+  entersPayments: boolean,
+) {
+  return {
+    columns: columns.map(({ label }) => ({
+      label,
+      field:
+        !entersPayments && editableField(label) === "received"
+          ? null
+          : editableField(label),
+    })),
+    rows: rows.map((row) => {
+      const values = saved(row);
+      return {
+        id: row.id,
+        mofNo: row.mofNo,
+        // A quantity belongs to one product; with none or several it is changed inside the MOF.
+        locked: [
+          ...(row.onlyLineQty === null ? (["qty"] as const) : []),
+          ...(row.unijoyTypeable ? [] : (["unijoyM2"] as const)),
+        ],
+        shown: columns.map((column) => shown(column, row)),
+        values: Object.fromEntries(
+          Object.entries(values).map(([field, value]) => [
+            field,
+            value === null || value === undefined ? "" : String(value),
+          ]),
+        ),
+        stages: [row.stage, ...allowedMoves(row.stage)].map((stage) => ({
+          value: stage,
+          label: MofStageLabel[stage],
+        })),
+      };
+    }),
+  };
+}

@@ -36,6 +36,7 @@ import { FullRegisterView } from "./full/full-register-view";
 import { importMofs, previewMofImport } from "./import-actions";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
+import { PoTrackingView } from "./po/po-tracking-view";
 import { registerColumns } from "./register-columns";
 import { RegisterSummary } from "./register-summary";
 import { RegisterTabs } from "./register-tabs";
@@ -96,6 +97,18 @@ export default async function MofRegisterPage({
       </div>
     );
   }
+  if (!ownOnly && params.tab === "po") {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="MOF register"
+          description="Every supplier PO, from ordering to arrival."
+          actions={<RegisterTabs active="po" summary={canReview} />}
+        />
+        <PoTrackingView />
+      </div>
+    );
+  }
   const thisYear = Number(todayMyt().slice(0, 4));
   const years = summaryYears(all, thisYear);
   const year = parseSummaryYear(params.year, years);
@@ -152,9 +165,10 @@ export default async function MofRegisterPage({
                   {
                     value: "mofs",
                     label: "MOFs",
-                    columns: mofImportFields(seesCost).map(
-                      (field) => field.label,
-                    ),
+                    columns: mofImportFields(
+                      seesCost,
+                      canEnterPayments(me.jobRole),
+                    ).map((field) => field.label),
                   },
                 ]}
                 preview={previewMofImport}

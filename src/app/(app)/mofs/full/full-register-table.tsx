@@ -8,6 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatDayMonth } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
 import { formatQuantity } from "@/lib/format/quantity";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ const NUMERIC = ["rm", "percent", "m2", "qty", "days"];
 
 const show = (kind: FullColumn["kind"], value: string | number | null) => {
   if (value === null) return "";
+  if (kind === "daymonth") return formatDayMonth(String(value));
   if (kind === "rm") return formatRm(Number(value));
   if (kind === "m2" || kind === "qty") return formatQuantity(Number(value));
   return cellText(kind, value);

@@ -5,6 +5,7 @@ import {
   salesTotals,
 } from "@/lib/domain/order-rollup";
 import type { CalendarDate } from "@/lib/format/date";
+import { sumRm } from "@/lib/format/money";
 import { createClient } from "@/lib/supabase/server";
 import { refreshYearlyTargets } from "@/lib/yearly-targets";
 
@@ -76,4 +77,50 @@ export function salespersonSales(
     })
     .filter((row) => row.target !== null || row.mofs > 0)
     .sort((a, b) => (b.target ?? 0) - (a.target ?? 0));
+}
+
+export type MonthlySales = {
+  id: string;
+  name: string;
+  /** January to December. */
+  months: number[];
+  total: number;
+};
+
+const monthlyRow = (
+  id: string,
+  name: string,
+  orders: readonly RollupOrder[],
+): MonthlySales => ({
+  id,
+  name,
+  months: Array.from({ length: 12 }, (_, month) =>
+    sumRm(
+      orders
+        .filter((order) => Number(order.loaDate.slice(5, 7)) === month + 1)
+        .map((order) => order.invoice),
+    ),
+  ),
+  total: sumRm(orders.map((order) => order.invoice)),
+});
+
+/** Sales by month for one year: a row per person, then everyone together. */
+export function monthlySales(
+  orders: readonly RollupOrder[],
+  people: readonly Pick<SalesPerson, "id" | "name">[],
+  year: number,
+): MonthlySales[] {
+  const inYear = orders.filter(
+    (order) => Number(order.loaDate.slice(0, 4)) === year,
+  );
+  return [
+    ...people.map((person) =>
+      monthlyRow(
+        person.id,
+        person.name,
+        inYear.filter((order) => order.salespersonId === person.id),
+      ),
+    ),
+    monthlyRow("all", "Everyone", inYear),
+  ];
 }

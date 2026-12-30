@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RollupOrder } from "@/lib/domain/order-rollup";
-import { salespersonSales } from "./salesperson-sales-data";
+import { monthlySales, salespersonSales } from "./salesperson-sales-data";
 
 const order = (overrides: Partial<RollupOrder>): RollupOrder => ({
   salespersonId: "a",
@@ -41,5 +41,28 @@ describe("salespersonSales", () => {
       outstanding: 550,
     });
     expect(rows.map((row) => row.name)).toEqual(["Eddie", "Sarah"]);
+  });
+});
+
+describe("monthlySales", () => {
+  it("puts each order in its month and adds everyone up", () => {
+    const order = (salespersonId: string, loaDate: string, invoice: number) =>
+      ({ salespersonId, loaDate, invoice }) as Parameters<
+        typeof monthlySales
+      >[0][number];
+    const rows = monthlySales(
+      [
+        order("a", "2026-03-05", 100),
+        order("b", "2026-03-20", 50),
+        order("a", "2025-03-01", 999),
+      ],
+      [{ id: "a", name: "A" }],
+      2026,
+    );
+
+    expect(rows.map((row) => [row.name, row.months[2], row.total])).toEqual([
+      ["A", 100, 100],
+      ["Everyone", 150, 150],
+    ]);
   });
 });

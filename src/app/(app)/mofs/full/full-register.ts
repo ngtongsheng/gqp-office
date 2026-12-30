@@ -7,7 +7,7 @@ import type { SummaryRow } from "../summary/summary-data";
 
 export type FullColumn = {
   label: string;
-  kind: "text" | "rm" | "percent" | "m2" | "qty" | "days" | "date";
+  kind: "text" | "rm" | "percent" | "m2" | "qty" | "days" | "date" | "daymonth";
   value: (row: SummaryRow) => string | number | null;
 };
 
@@ -16,25 +16,6 @@ const column = (
   value: FullColumn["value"],
   kind: FullColumn["kind"] = "text",
 ): FullColumn => ({ label, value, kind });
-
-const SHORT_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/** "Dec-26" for any day in December 2026. */
-export const salesMonth = (date: string) =>
-  `${SHORT_MONTHS[Number(date.slice(5, 7)) - 1]}-${date.slice(2, 4)}`;
 
 /**
  * The Full register's columns in order. Money received only for people who can read payments,
@@ -49,16 +30,14 @@ export function fullColumns({
 }): FullColumn[] {
   return [
     column("MOF no.", (r) => r.mofNo),
-    column("LOA date", (r) => r.loaDate, "date"),
-    column("Sales month", (r) => salesMonth(r.loaDate)),
+    column("MOF Date", (r) => r.loaDate, "daymonth"),
     column("Salesperson", (r) => r.people),
     column("Company", (r) => r.companyName),
     column("Project", (r) => r.projectName),
-    column("Customer contact", (r) => r.customerContact),
-    column("Invoice email to", (r) => r.accountsContact),
+    column("Customer name", (r) => r.customerName),
+    // Orders keyed before the two were split have one line holding both.
+    column("Customer contact", (r) => r.customerMobile ?? r.customerContact),
     column("Job scope", (r) => JobScopeLabel[r.scope]),
-    column("Product", (r) => r.products),
-    column("Stock type", (r) => r.stock),
     column("Installer", (r) => r.installer),
     column("Invoice (RM)", (r) => r.invoice, "rm"),
     ...(seesPayments
@@ -136,7 +115,9 @@ export function cellText(
   value: string | number | null,
 ): string {
   if (value === null || value === "") return "";
-  if (kind === "date") return formatDate(String(value));
+  if (kind === "date" || kind === "daymonth") {
+    return formatDate(String(value));
+  }
   if (kind === "percent") return `${value}%`;
   return String(value);
 }

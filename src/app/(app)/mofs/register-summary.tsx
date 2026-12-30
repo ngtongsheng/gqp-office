@@ -6,9 +6,14 @@ import { loadWorkCalendar } from "@/lib/work-calendar";
 import { loadDashboardOrders } from "../dashboard/dashboard-orders";
 import { StatTile } from "../dashboard/dashboard-parts";
 import { loadUnijoyYear } from "../dashboard/unijoy-data";
+import { MonthlySalesTable } from "./monthly-sales";
 import { percent } from "./register-columns";
 import { SalespersonSalesTable } from "./salesperson-sales";
-import { loadSalesTargets, salespersonSales } from "./salesperson-sales-data";
+import {
+  loadSalesTargets,
+  monthlySales,
+  salespersonSales,
+} from "./salesperson-sales-data";
 import {
   inYear,
   MONTHS,
@@ -79,6 +84,14 @@ export async function RegisterSummary({ rows }: { rows: SummaryRow[] }) {
         year={year}
         monthName={MONTHS[Number(today.slice(5, 7)) - 1]}
         pace={yearPace(today, calendar)}
+      />
+      <MonthlySalesTable
+        rows={monthlySales(
+          orders,
+          salespersonSales(orders, people, today),
+          year,
+        )}
+        year={year}
       />
     </>
   );

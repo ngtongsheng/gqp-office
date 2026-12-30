@@ -64,6 +64,11 @@ export function formatDate(date: CalendarDate): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
+// "2026-11-05" -> "05/11", for lists where the year is clear from the filter.
+export function formatDayMonth(date: CalendarDate): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}
+
 // "2026-11-01" -> "Nov 2026"
 export function formatMonth(date: CalendarDate): string {
   const [year, month] = date.split("-").map(Number);

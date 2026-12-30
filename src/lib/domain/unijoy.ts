@@ -3,6 +3,9 @@ import { roundQuantity } from "@/lib/format/quantity";
 /** The supplier name a product line carries when the carpet is from Unijoy. */
 export const UNIJOY = "Unijoy";
 
+/** The product line that holds the m² typed for a past order keyed without products. */
+export const PAST_ORDER_PRODUCT = "Past order";
+
 /** A product line is Unijoy's when its supplier is Unijoy, whatever the capitals or spaces. */
 export const isUnijoy = (supplier: string | null | undefined): boolean =>
   (supplier ?? "").trim().toLowerCase() === UNIJOY.toLowerCase();

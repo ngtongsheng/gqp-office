@@ -1,5 +1,7 @@
 import { z } from "zod";
 import type { TeamMember } from "@/lib/auth/team-directory";
+import { orderTotal } from "@/lib/domain/mof-totals";
+import { PAST_ORDER_PRODUCT, UNIJOY } from "@/lib/domain/unijoy";
 import {
   buildImportPlan,
   type DuplicateChoice,
@@ -68,13 +70,18 @@ const allFields = [
   {
     key: "contractSum",
     label: "Contract sum",
-    aliases: ["Contract", "Contract value"],
+    aliases: ["Contract", "Contract value", "Invoice (RM)", "Invoice amount"],
     required: true,
   },
   {
     key: "secondSalesperson",
     label: "Second salesperson",
     aliases: ["Salesperson 2", "Support"],
+  },
+  {
+    key: "received",
+    label: "Received (RM)",
+    aliases: ["Received", "Paid", "Amount received"],
   },
   { key: "voAmount", label: "VO", aliases: ["VO amount", "Variation order"] },
   { key: "scope", label: "Scope" },
@@ -92,6 +99,7 @@ const allFields = [
   { key: "loaNo", label: "LOA no" },
   { key: "quoteNo", label: "Quote no" },
   { key: "siteAddress", label: "Site address", aliases: ["Site"] },
+  { key: "customerName", label: "Customer name" },
   { key: "customerContact", label: "Customer contact" },
   {
     key: "accountsContact",
@@ -113,7 +121,7 @@ const allFields = [
   {
     key: "areaM2",
     label: "Area m2",
-    aliases: ["Area (m²)", "Area", "Unijoy m2"],
+    aliases: ["Area (m²)", "Area", "Unijoy m2", "Unijoy m²"],
   },
 ] as const satisfies readonly ImportField<string>[];
 export type MofKey = (typeof allFields)[number]["key"];
@@ -129,9 +137,19 @@ const LINE_KEYS = [
   "productCode",
 ] as const satisfies readonly MofKey[];
 
-/** Cost is for managers only, so for everyone else a "Cost" column is simply not imported. */
-export function mofImportFields(seesCost: boolean): ImportField<MofKey>[] {
-  return allFields.filter((field) => seesCost || field.key !== "cost");
+/**
+ * Cost is for managers only and money received for the MD and HR & Accounts; for everyone else
+ * those columns are simply not imported.
+ */
+export function mofImportFields(
+  seesCost: boolean,
+  entersPayments: boolean,
+): ImportField<MofKey>[] {
+  return allFields.filter(
+    (field) =>
+      (seesCost || field.key !== "cost") &&
+      (entersPayments || field.key !== "received"),
+  );
 }
 
 // Joins the cells of one MOF's rows; cannot be typed in a sheet.
@@ -278,6 +296,20 @@ function mofImportSchema(
         : [];
       if (issues.length > 0) return rejectIssues(issues, ctx);
 
+      // A new past order with an m2 and no product is its Unijoy m2.
+      const pastUnijoy =
+        !saved && pastedLines.length === 1 && isAreaOnly(rowsOfLines(cells)[0]);
+      const lines = pastUnijoy
+        ? [
+            {
+              ...pastedLines[0],
+              product: PAST_ORDER_PRODUCT,
+              supplier: UNIJOY,
+              qty: pastedLines[0].areaM2,
+            },
+          ]
+        : pastedLines;
+
       return {
         form: {
           mofNo: cells.mofNo,
@@ -296,7 +328,7 @@ function mofImportSchema(
           customerContact: cells.customerContact,
           accountsContact: cells.accountsContact,
           // The paste has one contact column each; the separate boxes are for the form.
-          customerName: "",
+          customerName: cells.customerName,
           customerMobile: "",
           accountsName: "",
           accountsMobile: "",
@@ -312,21 +344,42 @@ function mofImportSchema(
           deliveryDate: sheetDate(cells.deliveryDate),
           stage,
           latestUpdate: cells.latestUpdate,
-          lines: !linesPasted && saved ? [UNCHANGED_LINE] : pastedLines,
+          // A past order may be brought in without its products.
+          lines: lines.length > 0 ? lines : [UNCHANGED_LINE],
         },
+        withoutLines: !saved && pastedLines.length === 0,
         cost: seesCost ? cells.cost : "",
+        received: labelOf.has("received") ? cells.received : "",
       };
     })
     .pipe(
       z.object({
         form: mofFormSchema,
+        withoutLines: z.boolean(),
+        received: z.union([
+          z.literal("").transform(() => null),
+          mofCostSchema.shape.cost,
+        ]),
         cost: z.union([
           z.literal("").transform(() => null),
           mofCostSchema.shape.cost,
         ]),
       }),
+    )
+    .refine(
+      ({ form, received }) =>
+        received === null ||
+        received <=
+          orderTotal({
+            contractSum: form.contractSum,
+            voAmount: form.voAmount,
+          }),
+      { error: "Received is more than the invoice amount." },
     );
 }
+
+const isAreaOnly = (line: Record<(typeof LINE_KEYS)[number], string>) =>
+  LINE_KEYS.every((key) => (key === "areaM2") === (line[key] !== ""));
 
 function rowsOfLines(cells: Record<(typeof LINE_KEYS)[number], string>) {
   const columns = LINE_KEYS.map((key) => cells[key].split(JOIN));
@@ -394,8 +447,8 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
 
   for (const { action, row, existingId } of plan.rows) {
     if (!row || (action !== "add" && action !== "update")) continue;
-    const { form, cost } = row;
-    const lines = form.lines.map((line) => ({
+    const { form, cost, received, withoutLines } = row;
+    const lines = (withoutLines ? [] : form.lines).map((line) => ({
       product: line.product,
       product_code: line.productCode,
       stock_type: line.stockType,
@@ -415,6 +468,7 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
       quote_no: form.quoteNo,
       site_address: form.siteAddress,
       customer_contact: form.customerContact,
+      customer_name: form.customerName,
       accounts_contact: form.accountsContact,
       scope: form.scope,
       installer_name: form.installerName,
@@ -433,6 +487,7 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
         ...all,
         lines,
         ...(cost === null ? {} : { cost }),
+        ...(received ? { received } : {}),
       });
       continue;
     }
@@ -450,6 +505,7 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
         quote_no: has("quoteNo"),
         site_address: has("siteAddress"),
         customer_contact: has("customerContact"),
+        customer_name: has("customerName"),
         accounts_contact: has("accountsContact"),
         scope: has("scope"),
         installer_name: has("installer"),
