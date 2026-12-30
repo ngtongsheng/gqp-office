@@ -19,8 +19,8 @@ const rows = z.array(
 );
 
 /**
- * Everyone's appointments for a director, whose own row access stops at their sales team.
- * No customer id: the other team's customer pages stay closed to them.
+ * The appointments of a director's own team and the site team, whom their own row access
+ * does not reach. No customer id: the customer pages stay closed to them.
  */
 export async function loadTeamDiary(
   from: CalendarDate,

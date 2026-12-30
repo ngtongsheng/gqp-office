@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { JobRole } from "@/lib/auth/job-role";
 import { createTestDatabase, type TestDatabase } from "./harness";
 
-// Everybody sees the whole team's week; a director gets time and company, not the customer.
+// A director sees their own team and site, not the other director's; everyone else sees all.
 
 let t: TestDatabase;
 
@@ -35,7 +35,13 @@ beforeAll(async () => {
      values ($1, 'Ali', '60123456789') returning id`,
     [companyId],
   );
-  for (const owner of [t.profileIds.sales, t.profileIds.md]) {
+  await query(
+    null,
+    "update public.profiles set reports_to = $1 where id = $2",
+    [t.profileIds.director, t.profileIds.sales],
+  );
+  // Own salesperson, the other director, and the MD.
+  for (const owner of [t.profileIds.sales, t.profileIds.bd, t.profileIds.md]) {
     await query(
       null,
       `insert into public.activities (contact_id, owner_id, type, purpose, starts_at)
@@ -50,10 +56,21 @@ afterAll(async () => {
 });
 
 describe("the team's week", () => {
-  it("shows a director every diary but the MD's, without the customer's details", async () => {
+  it("shows a director their team's diary only, without the customer's details", async () => {
     expect(await diary("director")).toEqual([
       { company_name: "Sample", contact_name: "", purpose: "" },
     ]);
+  });
+
+  it("leaves the other director off a director's calendar", async () => {
+    const people = await query<{ id: string }>(
+      "director",
+      "select id from public.calendar_people()",
+    );
+    const ids = people.map((person) => person.id);
+    expect(ids).toContain(t.profileIds.sales);
+    expect(ids).toContain(t.profileIds.site);
+    expect(ids).not.toContain(t.profileIds.bd);
   });
 
   it("names the team for a salesperson too", async () => {

@@ -68,11 +68,13 @@ export default async function SalesCalendarPage({
     getTeamDirectory(),
     loadColumnIds(),
   ]);
-  // Everybody sees everyone's week; the MD is offered only to themself.
+  // A director is offered their own team and the site team; everyone else sees everybody.
+  // The MD is offered only to themself.
+  const offered = canLeadTeam(me.jobRole)
+    ? (id: string) => columnIds.shownIds.has(id)
+    : (id: string) => !columnIds.hiddenIds.has(id);
   const filter = teamFilter({
-    members: team.filter(
-      (m) => !columnIds.hiddenIds.has(m.id) || m.id === me.id,
-    ),
+    members: team.filter((m) => offered(m.id) || m.id === me.id),
     picked: typeof query.who === "string" ? query.who : undefined,
     groups: columnIds.groups,
   });
@@ -91,7 +93,7 @@ export default async function SalesCalendarPage({
         from: period.from,
         to: period.to,
       }),
-      // Directors' own access stops at their team; the diary fills in the rest.
+      // Directors' own access stops at their sales team; the diary adds the site team.
       canLeadTeam(me.jobRole)
         ? loadTeamDiary(period.from, period.to)
         : Promise.resolve([]),

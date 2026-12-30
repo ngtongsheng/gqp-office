@@ -4,7 +4,7 @@ import { DO_PRODUCTS } from "@/lib/domain/delivery-order";
 import {
   deliveryStatus,
   JOB_STATUSES,
-  pastOrderDelivered,
+  pastOrderProgress,
 } from "@/lib/domain/delivery-status";
 import {
   isFinalStage,
@@ -216,17 +216,19 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
       unit: line.unit,
       areaM2: line.area_m2,
     }));
-    const delivered = pastOrderDelivered(
+    const past = pastOrderProgress(
       {
         mofDate: row.loa_date,
+        stage: row.stage,
         deliveryDate: row.delivery_date,
         deliveryOrders: row.delivery_orders.length,
       },
       todayMyt(),
     );
+    // Never moves a site back from where a visit or a person already put it.
     const siteStage =
-      delivered && ["start", "ongoing", "shipment"].includes(row.site_stage)
-        ? "delivered"
+      past && SITE_STAGES.indexOf(past) > SITE_STAGES.indexOf(row.site_stage)
+        ? past
         : row.site_stage;
     return {
       id: row.id,
@@ -256,7 +258,7 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
       ].join(", "),
       poTracked: hasLiveSupplierPo(row.supplier_pos),
       siteStage,
-      delivery: delivered
+      delivery: past
         ? "Delivered"
         : deliveryStatus(
             row.delivery_orders.map((order) => ({
