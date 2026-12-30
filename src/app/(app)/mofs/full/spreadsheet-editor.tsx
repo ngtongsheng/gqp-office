@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { EditableField } from "./cell-edits";
+import { liveValue } from "./live-values";
 import type { NewField, NewRow } from "./new-rows";
 import { saveMofCells } from "./save-cells";
 import { saveNewRows } from "./save-new-rows";
@@ -203,7 +204,8 @@ export function SpreadsheetEditor({
                       )}
                     >
                       {field === null ? (
-                        row.shown[index]
+                        (liveValue(label, row.values, edits[row.id]) ??
+                        row.shown[index])
                       ) : (
                         <SheetCell
                           field={field}
