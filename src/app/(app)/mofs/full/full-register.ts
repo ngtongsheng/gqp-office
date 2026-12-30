@@ -7,7 +7,7 @@ import type { SummaryRow } from "../summary/summary-data";
 
 export type FullColumn = {
   label: string;
-  kind: "text" | "rm" | "percent" | "m2" | "qty" | "days" | "date";
+  kind: "text" | "rm" | "percent" | "m2" | "qty" | "days" | "date" | "daymonth";
   value: (row: SummaryRow) => string | number | null;
 };
 
@@ -30,15 +30,12 @@ export function fullColumns({
 }): FullColumn[] {
   return [
     column("MOF no.", (r) => r.mofNo),
-    column("LOA date", (r) => r.loaDate, "date"),
+    column("MOF Date", (r) => r.loaDate, "daymonth"),
     column("Salesperson", (r) => r.people),
     column("Company", (r) => r.companyName),
     column("Project", (r) => r.projectName),
     column("Customer contact", (r) => r.customerContact),
-    column("Invoice email to", (r) => r.accountsContact),
     column("Job scope", (r) => JobScopeLabel[r.scope]),
-    column("Product", (r) => r.products),
-    column("Stock type", (r) => r.stock),
     column("Installer", (r) => r.installer),
     column("Invoice (RM)", (r) => r.invoice, "rm"),
     ...(seesPayments
@@ -116,7 +113,9 @@ export function cellText(
   value: string | number | null,
 ): string {
   if (value === null || value === "") return "";
-  if (kind === "date") return formatDate(String(value));
+  if (kind === "date" || kind === "daymonth") {
+    return formatDate(String(value));
+  }
   if (kind === "percent") return `${value}%`;
   return String(value);
 }

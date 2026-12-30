@@ -7,6 +7,7 @@ const INPUT: Partial<Record<NewField, string>> = {
   invoiceDate: "date",
   deliveryDate: "date",
   total: "number",
+  qty: "number",
   received: "number",
   cost: "number",
   retentionPct: "number",

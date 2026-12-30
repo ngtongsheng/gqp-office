@@ -1,11 +1,15 @@
 import { z } from "zod";
-import { mofCostSchema, mofFormSchema } from "../schemas";
+import { mofCostSchema, mofFormSchema, mofLineSchema } from "../schemas";
 
 const form = mofFormSchema.shape;
+const line = mofLineSchema.in.shape;
 
 /** The columns that can be typed into, by the label they carry in the Full register. */
 export const EDITABLE = {
-  "LOA date": "loaDate",
+  "MOF no.": "mofNo",
+  "Received (RM)": "received",
+  "Total qty": "qty",
+  "MOF Date": "loaDate",
   Salesperson: "salespersonId",
   Company: "companyName",
   Project: "projectName",
@@ -14,7 +18,6 @@ export const EDITABLE = {
   "Invoice no.": "invoiceNo",
   "Invoice date": "invoiceDate",
   "Customer contact": "customerContact",
-  "Invoice email to": "accountsContact",
   Installer: "installerName",
   Retention: "retentionPct",
   "Cost (RM)": "cost",
@@ -33,6 +36,9 @@ export const cellEditsSchema = z
     z
       .object({
         id: z.uuid(),
+        mofNo: form.mofNo,
+        received: mofCostSchema.shape.cost,
+        qty: line.qty,
         loaDate: form.loaDate,
         salespersonId: form.salespersonId,
         companyName: form.companyName,
@@ -42,7 +48,6 @@ export const cellEditsSchema = z
         invoiceNo: form.invoiceNo,
         invoiceDate: form.invoiceDate,
         customerContact: form.customerContact,
-        accountsContact: form.accountsContact,
         installerName: form.installerName,
         retentionPct: form.retentionPct,
         cost: mofCostSchema.shape.cost,
@@ -58,6 +63,9 @@ export const cellEditsSchema = z
 export type CellEdits = z.infer<typeof cellEditsSchema>;
 
 const COLUMN: Record<EditableField, string> = {
+  mofNo: "mof_no",
+  received: "received",
+  qty: "qty",
   loaDate: "loa_date",
   salespersonId: "salesperson_id",
   companyName: "company_name",
@@ -67,7 +75,6 @@ const COLUMN: Record<EditableField, string> = {
   invoiceNo: "invoice_no",
   invoiceDate: "invoice_date",
   customerContact: "customer_contact",
-  accountsContact: "accounts_contact",
   installerName: "installer_name",
   retentionPct: "retention_pct",
   cost: "cost",

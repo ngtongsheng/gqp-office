@@ -1,12 +1,12 @@
 import type { EditableField } from "./cell-edits";
 
-export type NewField = EditableField | "mofNo" | "received";
+export type NewField = EditableField;
 
 /** A typed new row; what is left empty is not sent. */
-export type NewRow = Partial<Record<NewField, string>>;
+export type NewRow = Partial<Record<Exclude<NewField, "qty">, string>>;
 
 /** The paste import's column for each typed cell, so a new row is checked like a pasted one. */
-const HEADERS: Record<NewField, string> = {
+const HEADERS: Record<Exclude<NewField, "qty">, string> = {
   mofNo: "MOF no",
   loaDate: "MOF Date",
   salespersonId: "Salesperson",
@@ -18,7 +18,6 @@ const HEADERS: Record<NewField, string> = {
   invoiceNo: "Invoice no",
   invoiceDate: "Invoice date",
   customerContact: "Customer contact",
-  accountsContact: "Invoice email to",
   installerName: "Installer",
   retentionPct: "Retention %",
   cost: "Cost",
@@ -28,7 +27,7 @@ const HEADERS: Record<NewField, string> = {
 };
 
 export const newRowFields = (entersPayments: boolean) =>
-  (Object.keys(HEADERS) as NewField[]).filter(
+  (Object.keys(HEADERS) as (keyof typeof HEADERS)[]).filter(
     (field) => entersPayments || field !== "received",
   );
 

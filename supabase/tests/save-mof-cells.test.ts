@@ -61,6 +61,24 @@ describe("save_mof_cells", () => {
     expect(rows[0]).toEqual({ total: 250 });
   });
 
+  it("replaces what was received with the typed amount", async () => {
+    await t.actAs("md");
+    await save({ received: 80 });
+    await save({ received: 30 });
+
+    await t.actAs(null);
+    const { rows } = await t.db.query(
+      "select amount::float8 as amount from public.payments where mof_id = $1",
+      [id],
+    );
+    expect(rows).toEqual([{ amount: 30 }]);
+  });
+
+  it("refuses a quantity on an MOF without exactly one product", async () => {
+    await t.actAs("md");
+    await expect(save({ qty: 12 })).rejects.toThrow("quantity");
+  });
+
   it("refuses a salesperson", async () => {
     await t.actAs("sales");
     await expect(save({ customer_contact: "Me" })).rejects.toThrow();

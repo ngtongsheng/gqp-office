@@ -1,4 +1,5 @@
 import { allowedMoves } from "@/lib/domain/mof-stages";
+import { formatDayMonth } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
 import { formatQuantity } from "@/lib/format/quantity";
 import { MofStageLabel } from "../schemas";
@@ -7,6 +8,9 @@ import { type EditableField, editableField } from "./cell-edits";
 import { cellText, type FullColumn } from "./full-register";
 
 const saved = (row: SummaryRow): Record<EditableField, unknown> => ({
+  mofNo: row.mofNo,
+  received: row.received,
+  qty: row.onlyLineQty,
   loaDate: row.loaDate,
   salespersonId: row.salespersonId,
   companyName: row.companyName,
@@ -16,7 +20,6 @@ const saved = (row: SummaryRow): Record<EditableField, unknown> => ({
   invoiceNo: row.invoiceNo,
   invoiceDate: row.invoiceDate,
   customerContact: row.customerContact,
-  accountsContact: row.accountsContact,
   installerName: row.installer,
   retentionPct: row.retentionPct,
   cost: row.cost,
@@ -28,6 +31,7 @@ const saved = (row: SummaryRow): Record<EditableField, unknown> => ({
 const shown = ({ kind, value }: FullColumn, row: SummaryRow) => {
   const cell = value(row);
   if (cell === null) return "";
+  if (kind === "daymonth") return formatDayMonth(String(cell));
   if (kind === "rm") return formatRm(Number(cell));
   if (kind === "m2" || kind === "qty") return formatQuantity(Number(cell));
   return cellText(kind, cell);
@@ -37,16 +41,23 @@ const shown = ({ kind, value }: FullColumn, row: SummaryRow) => {
 export function sheetRows(
   columns: readonly FullColumn[],
   rows: readonly SummaryRow[],
+  entersPayments: boolean,
 ) {
   return {
     columns: columns.map(({ label }) => ({
       label,
-      field: editableField(label),
+      field:
+        !entersPayments && editableField(label) === "received"
+          ? null
+          : editableField(label),
     })),
     rows: rows.map((row) => {
       const values = saved(row);
       return {
         id: row.id,
+        mofNo: row.mofNo,
+        // A quantity belongs to one product; with none or several it is changed inside the MOF.
+        locked: row.onlyLineQty === null ? (["qty"] as EditableField[]) : [],
         shown: columns.map((column) => shown(column, row)),
         values: Object.fromEntries(
           Object.entries(values).map(([field, value]) => [

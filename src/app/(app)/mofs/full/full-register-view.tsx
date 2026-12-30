@@ -63,8 +63,11 @@ export async function FullRegisterView({
       options.map(({ label }) => ({ value: label, label }));
     return (
       <SpreadsheetEditor
-        {...sheetRows(columns, rows)}
-        choices={{ salespersonId: people, scope: scopes }}
+        {...sheetRows(columns, rows, canEnterPayments(me.jobRole))}
+        choices={{
+          salespersonId: people,
+          scope: scopes,
+        }}
         adding={
           canEditRegister(me.jobRole)
             ? {

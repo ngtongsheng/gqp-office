@@ -27,6 +27,9 @@ type Option = { value: string; label: string };
 
 export type SheetRow = {
   id: string;
+  mofNo: string;
+  /** Fields this MOF can't take in the sheet. */
+  locked: EditableField[];
   /** What each column shows when it can't be typed into. */
   shown: string[];
   /** The saved value of each column that can. */
@@ -47,7 +50,10 @@ export function SpreadsheetEditor({
   rows: SheetRow[];
   doneHref: string;
   /** The drop-down lists of the saved rows. */
-  choices: { salespersonId: Option[]; scope: Option[] };
+  choices: {
+    salespersonId: Option[];
+    scope: Option[];
+  };
   /** Null for someone who may change MOFs but not add them here. */
   adding: {
     fields: NewField[];
@@ -89,7 +95,26 @@ export function SpreadsheetEditor({
     );
   }
 
+  /** A lower amount received drops the payments keyed before, so ask first. */
+  function confirmedReplacements() {
+    const lowered = rows.filter((row) => {
+      const typed = edits[row.id]?.received;
+      return (
+        typed !== undefined && Number(typed) < Number(row.values.received ?? 0)
+      );
+    });
+    return (
+      lowered.length === 0 ||
+      window.confirm(
+        `This replaces the payments keyed before for ${lowered
+          .map((row) => row.mofNo)
+          .join(", ")} with the amount you typed. Continue?`,
+      )
+    );
+  }
+
   function save() {
+    if (!confirmedReplacements()) return;
     startSaving(async () => {
       if (newRows.length > 0) {
         const { error } = await saveNewRows(newRows);
@@ -159,7 +184,12 @@ export function SpreadsheetEditor({
           <TableBody>
             {rows.map((row, rowIndex) => (
               <TableRow key={row.id} className="hover:bg-transparent">
-                {columns.map(({ label, field }, index) => {
+                {columns.map((column, index) => {
+                  const { label } = column;
+                  const field =
+                    column.field && !row.locked.includes(column.field)
+                      ? column.field
+                      : null;
                   const typed = field ? edits[row.id]?.[field] : undefined;
                   return (
                     <TableCell
@@ -200,12 +230,7 @@ export function SpreadsheetEditor({
               // biome-ignore lint/suspicious/noArrayIndexKey: see above
               <TableRow key={addedIndex} className="hover:bg-transparent">
                 {columns.map(({ label, field }, index) => {
-                  const newField: NewField | undefined =
-                    index === 0
-                      ? "mofNo"
-                      : label === "Received (RM)"
-                        ? "received"
-                        : (field ?? undefined);
+                  const newField: NewField | undefined = field ?? undefined;
                   const typeable =
                     newField && adding?.fields.includes(newField);
                   return (
@@ -221,7 +246,7 @@ export function SpreadsheetEditor({
                           field={newField}
                           label={`${label}, new row ${addedIndex + 1}`}
                           rowIndex={rows.length + addedIndex}
-                          value={row[newField] ?? ""}
+                          value={row[newField as keyof NewRow] ?? ""}
                           options={adding?.choices[newField]}
                           onChange={(value) =>
                             typeNew(addedIndex, newField, value)

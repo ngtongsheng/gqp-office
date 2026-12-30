@@ -115,6 +115,8 @@ export type SummaryRow = {
   unijoyM2: number;
   /** The product lines' quantities added up. */
   qty: number;
+  /** The quantity when the MOF has exactly one product line. */
+  onlyLineQty: number | null;
   /** Where the supplier POs are, e.g. "Shipping". */
   shipment: string;
   /** The site's progress in percent. */
@@ -244,6 +246,7 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
           areaM2: line.area_m2,
         })),
       ),
+      onlyLineQty: row.mof_lines.length === 1 ? row.mof_lines[0].qty : null,
       qty: roundQuantity(
         row.mof_lines.reduce((total, line) => total + line.qty, 0),
       ),
