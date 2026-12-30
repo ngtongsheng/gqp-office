@@ -34,14 +34,13 @@ import {
 } from "../collection/collection-data";
 import { PaymentsDialog } from "../collection/payments-dialog";
 import { loadDashboardOrders } from "../dashboard/dashboard-orders";
-import { loadPerformance } from "../performance/performance-data";
 import { importMofs, previewMofImport } from "./import-actions";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
 import { RegisterCards } from "./register-cards";
 import { registerColumns } from "./register-columns";
 import { SalespersonSalesTable } from "./salesperson-sales";
-import { salespersonSales } from "./salesperson-sales-data";
+import { loadSalesTargets, salespersonSales } from "./salesperson-sales-data";
 import { MofStage, MofStageLabel } from "./schemas";
 import {
   inMonth,
@@ -86,15 +85,11 @@ export default async function MofRegisterPage({
   // The boxes are for the people who see cost; everyone else gets the list alone.
   const orders = seesCost ? await loadDashboardOrders() : null;
   const thisYearSales = summaryTotals(inYear(all, thisYear));
-  // Targets and everyone's sales are for managers only.
+  // Targets and everyone's sales: managers and Purchasing, never Sales support.
   const bySalesperson =
-    orders && isManager(me.jobRole)
+    orders && (isManager(me.jobRole) || me.jobRole === "support")
       ? {
-          rows: salespersonSales(
-            orders,
-            (await loadPerformance(false)).people,
-            today,
-          ),
+          rows: salespersonSales(orders, await loadSalesTargets(), today),
           pace: yearPace(today, await loadWorkCalendar("mon-fri")),
         }
       : null;

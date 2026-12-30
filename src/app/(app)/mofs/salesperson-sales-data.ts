@@ -1,15 +1,40 @@
+import { z } from "zod";
 import {
   type RollupOrder,
   salespersonRows,
   salesTotals,
 } from "@/lib/domain/order-rollup";
 import type { CalendarDate } from "@/lib/format/date";
+import { createClient } from "@/lib/supabase/server";
+import { refreshYearlyTargets } from "@/lib/yearly-targets";
 
 export type SalesPerson = {
   id: string;
   name: string;
   yearlyTarget: number | null;
 };
+
+const targetRows = z.array(
+  z.object({
+    id: z.string(),
+    full_name: z.string().nullable(),
+    yearly_target: z.coerce.number().nullable(),
+  }),
+);
+
+/** Names and this year's targets; the database returns none to people who may not see them. */
+export async function loadSalesTargets(): Promise<SalesPerson[]> {
+  // Targets are copied onto profiles; on 1 January the copy is last year's until refreshed.
+  await refreshYearlyTargets();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mof_sales_targets");
+  if (error) throw new Error(`Could not load targets: ${error.message}`);
+  return targetRows.parse(data).map((row) => ({
+    id: row.id,
+    name: row.full_name ?? "Unnamed",
+    yearlyTarget: row.yearly_target,
+  }));
+}
 
 export type SalespersonSales = {
   id: string;
