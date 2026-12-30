@@ -1,9 +1,17 @@
-import { Banknote } from "lucide-react";
+import { Banknote, Search } from "lucide-react";
 import type { Metadata } from "next";
 import { DataTable } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { canEnterPayments } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
@@ -17,14 +25,20 @@ import { formatDate, todayMyt } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
 import { StatTile } from "../dashboard/dashboard-parts";
 import { mofNoColumn, mofProjectColumn } from "../mofs/mof-columns";
-import { seesOnlyOwnMofs } from "../mofs/mof-filters";
+import { parseMofFilters, seesOnlyOwnMofs } from "../mofs/mof-filters";
 import { mofPeople } from "../mofs/mof-people";
 import { loadCollectionOrders, loadPaymentThreshold } from "./collection-data";
 import { PaymentsDialog } from "./payments-dialog";
 
 export const metadata: Metadata = { title: "Collection" };
 
-export default async function CollectionPage() {
+const ALL = "all";
+
+export default async function CollectionPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const me = await requirePage("coll");
   const [orders, threshold, team] = await Promise.all([
     loadCollectionOrders(),
@@ -35,6 +49,20 @@ export default async function CollectionPage() {
   const canEnter = canEnterPayments(me.jobRole);
   const ownOnly = seesOnlyOwnMofs(me.jobRole);
   const today = todayMyt();
+  const person = ownOnly
+    ? undefined
+    : parseMofFilters(await searchParams).person;
+  // Everyone named on an order the viewer can read.
+  const salespeople = [
+    ...new Set(
+      orders.flatMap((order) => [
+        order.salespersonId,
+        ...(order.secondSalespersonId ? [order.secondSalespersonId] : []),
+      ]),
+    ),
+  ]
+    .map((id) => ({ id, name: nameOf.get(id) ?? "Unnamed" }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   // Salespeople only ever see their own orders, whatever the address bar says.
   const rows = orders
@@ -43,6 +71,12 @@ export default async function CollectionPage() {
         !ownOnly ||
         order.salespersonId === me.id ||
         order.secondSalespersonId === me.id,
+    )
+    .filter(
+      (order) =>
+        !person ||
+        order.salespersonId === person ||
+        order.secondSalespersonId === person,
     )
     .map((order) => {
       const summary = summariseCollection(
@@ -73,6 +107,30 @@ export default async function CollectionPage() {
             : `Invoice, received and outstanding per order. Commission opens at ${threshold}% paid.`
         }
       />
+      {!ownOnly && (
+        <form
+          action="/collection"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <Select name="person" defaultValue={person ?? ALL}>
+            <SelectTrigger aria-label="Salesperson" className="w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All salespeople</SelectItem>
+              {salespeople.map((member) => (
+                <SelectItem key={member.id} value={member.id}>
+                  {member.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button type="submit" variant="outline">
+            <Search data-icon="inline-start" />
+            Filter
+          </Button>
+        </form>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <StatTile
           label={`Outstanding · ${rows.length} orders`}
