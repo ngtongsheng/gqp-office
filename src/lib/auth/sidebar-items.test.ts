@@ -84,7 +84,7 @@ describe("sidebarItemsFor: matches the demo's sidebar order, divider and Guide",
         "Team Reports",
         "Director Report",
       ],
-      after: ["Guide", "Tasks", "Tools & Forms", "Leave"],
+      after: ["Guide", "Sales Performance", "Tasks", "Tools & Forms", "Leave"],
     });
   });
 

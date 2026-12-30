@@ -26,7 +26,9 @@ import {
 import { formatMonth } from "@/lib/format/date";
 import { formatQuantity } from "@/lib/format/quantity";
 import { importMofs, previewMofImport } from "../import-actions";
+import { ONGOING } from "../mof-filters";
 import { mofImportFields } from "../mof-import";
+import { PaymentSelect } from "../payment-select";
 import { JobScope, JobScopeLabel, MofStage, MofStageLabel } from "../schemas";
 import { CopyListButton } from "./copy-list-button";
 import { cellText, fullTotals } from "./full-register";
@@ -46,15 +48,15 @@ export async function FullRegisterView({
   me: Profile;
   params: Record<string, string | string[] | undefined>;
 }) {
-  const [{ filters, month, months, columns, rows }, team] = await Promise.all([
-    loadFullRegister(me, params),
-    getTeamDirectory(),
-  ]);
+  const [{ filters, month, months, year, years, columns, rows }, team] =
+    await Promise.all([loadFullRegister(me, params), getTeamDirectory()]);
   const query = new URLSearchParams({
     tab: "full",
+    ...(year && { year }),
     ...(month && { month }),
     ...(filters.stage && { stage: filters.stage }),
     ...(filters.person && { person: filters.person }),
+    ...(filters.pay && { pay: filters.pay }),
   });
   if (canKeyInMof(me.jobRole) && params.edit === "1") {
     const people = team.map((member) => ({
@@ -121,6 +123,19 @@ export async function FullRegisterView({
     <>
       <form action="/mofs" className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="tab" value="full" />
+        <Select name="year" defaultValue={year ?? ALL}>
+          <SelectTrigger aria-label="Year" className="w-32">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All years</SelectItem>
+            {years.map((value) => (
+              <SelectItem key={value} value={value}>
+                {value}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select name="month" defaultValue={month ?? ALL}>
           <SelectTrigger aria-label="Month" className="w-44">
             <SelectValue />
@@ -134,12 +149,14 @@ export async function FullRegisterView({
             ))}
           </SelectContent>
         </Select>
+        <PaymentSelect value={filters.pay} allValue={ALL} />
         <Select name="stage" defaultValue={filters.stage ?? ALL}>
           <SelectTrigger aria-label="Project stage" className="w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All stages</SelectItem>
+            <SelectItem value={ONGOING}>All ongoing</SelectItem>
             {MofStage.options.map((stage) => (
               <SelectItem key={stage} value={stage}>
                 {MofStageLabel[stage]}
@@ -201,7 +218,13 @@ export async function FullRegisterView({
         )}
         <DownloadCsvButton
           path="/mofs/full/export"
-          query={{ month, stage: filters.stage, person: filters.person }}
+          query={{
+            year,
+            month,
+            stage: filters.stage,
+            person: filters.person,
+            pay: filters.pay,
+          }}
         />
         <CopyListButton text={copyText} />
       </div>

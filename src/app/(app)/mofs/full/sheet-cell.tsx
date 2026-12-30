@@ -17,7 +17,7 @@ const INPUT: Partial<Record<NewField, string>> = {
 const WIDE: NewField[] = [
   "companyName",
   "projectName",
-  "customerName",
+  "customer",
   "latestUpdate",
 ];
 

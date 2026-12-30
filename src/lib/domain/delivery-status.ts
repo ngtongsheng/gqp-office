@@ -109,7 +109,7 @@ export function missingDeliveryChecks(mof: {
 }
 
 /** Delivery orders start with MOFs dated from this day. */
-const DELIVERY_ORDERS_FROM = "2027-01-01";
+export const DELIVERY_ORDERS_FROM = "2027-01-01";
 
 /** Project stages that say the work itself is finished, paid or not. */
 const WORK_DONE: readonly string[] = ["closed", "completed_payment_pending"];

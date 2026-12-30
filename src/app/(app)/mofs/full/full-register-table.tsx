@@ -12,6 +12,7 @@ import { formatDayMonth } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
 import { formatQuantity } from "@/lib/format/quantity";
 import { cn } from "@/lib/utils";
+import { isLowMargin } from "../low-margin";
 import type { SummaryRow } from "../summary/summary-data";
 import { cellText, type FullColumn, fullTotals } from "./full-register";
 
@@ -70,6 +71,9 @@ export function FullRegisterTable({
                       NUMERIC.includes(column.kind) &&
                         "text-right font-mono tabular-nums",
                       column.kind === "days" && daysTone(Number(value)),
+                      column.label.startsWith("Margin") &&
+                        isLowMargin(row.margin?.marginPct) &&
+                        "text-bad",
                       row.stage === "cancelled" && "text-muted-foreground",
                       index === 0 &&
                         "sticky left-0 z-10 border-r bg-card font-mono font-medium",

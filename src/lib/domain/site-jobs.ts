@@ -2,6 +2,7 @@ import type { JobStatus, JobType } from "@/lib/domain/delivery-status";
 import type { SiteActivity } from "@/lib/domain/site-log";
 import { type SiteStage, siteJobPercent } from "@/lib/domain/site-stage";
 import type { CalendarDate } from "@/lib/format/date";
+import { DELIVERY_ORDERS_FROM } from "./delivery-status";
 
 /** The Jobs tab's filter (demo: sFilter). */
 export const SITE_JOB_FILTERS = ["ongoing", "done", "all"] as const;
@@ -75,6 +76,13 @@ export function sortSiteJobs<Job extends Progress & { mofNo: string }>(
       a.mofNo.localeCompare(b.mofNo),
   );
 }
+
+/**
+ * Orders from before 2027 are MOF and Collection records only (Vicky, 2026-12-30): Site work
+ * starts with 2027 orders and leaves them out.
+ */
+export const isOnSiteOrder = (mofDate: CalendarDate): boolean =>
+  mofDate >= DELIVERY_ORDERS_FROM;
 
 /**
  * A registered MOF with no visit since it was registered: it needs its first site visit. A

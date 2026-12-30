@@ -1,4 +1,5 @@
 import type { EditableField } from "./cell-edits";
+import { splitCustomer } from "./customer-text";
 
 export type NewField = EditableField;
 
@@ -20,8 +21,7 @@ const HEADERS: Record<Exclude<NewField, "qty" | "siteStage">, string> = {
   unijoyM2: "Unijoy m2",
   invoiceNo: "Invoice no",
   invoiceDate: "Invoice date",
-  customerName: "Customer name",
-  customerMobile: "Customer contact",
+  customer: "Customer",
   installerName: "Installer",
   retentionPct: "Retention %",
   cost: "Cost",
@@ -37,13 +37,29 @@ export const newRowFields = (entersPayments: boolean) =>
 
 /** Tab-separated text with a heading row, as if copied from a sheet. */
 export function newRowsText(rows: readonly NewRow[]): string {
-  const fields = newRowFields(true).filter((field) =>
-    rows.some((row) => row[field]?.trim()),
-  );
+  // The one Customer cell goes in as the sheet's two columns.
+  const split = rows.map(({ customer, ...row }) => ({
+    ...row,
+    ...(customer && splitCustomer(customer)),
+  }));
+  const headers: Record<string, string> = {
+    ...HEADERS,
+    customerName: "Customer name",
+    customerMobile: "Customer contact",
+  };
+  const fields = newRowFields(true)
+    .flatMap<string>((field) =>
+      field === "customer" ? ["customerName", "customerMobile"] : [field],
+    )
+    .filter((field) =>
+      split.some((row) => (row as Record<string, string>)[field]?.trim()),
+    );
   const cell = (value = "") => value.replace(/[\t\r\n"]+/g, " ").trim();
   return [
-    fields.map((field) => HEADERS[field]),
-    ...rows.map((row) => fields.map((field) => cell(row[field]))),
+    fields.map((field) => headers[field]),
+    ...split.map((row) =>
+      fields.map((field) => cell((row as Record<string, string>)[field])),
+    ),
   ]
     .map((line) => line.join("\t"))
     .join("\n");

@@ -3,11 +3,17 @@ import { requirePage } from "@/lib/auth/require-page";
 import { csvResponse } from "@/lib/format/csv-response";
 import { formatDate, todayMyt } from "@/lib/format/date";
 import { loadRegister } from "../mof-data";
-import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "../mof-filters";
+import {
+  filterMofs,
+  parseMofFilters,
+  seesOnlyOwnMofs,
+  visibleMofs,
+} from "../mof-filters";
 import { MofStageLabel } from "../schemas";
 import {
   inMonth,
   inYear,
+  loadSummary,
   parseSummaryMonth,
   parseSummaryYear,
 } from "../summary/summary-data";
@@ -32,7 +38,19 @@ export async function GET(request: NextRequest) {
   const month = parseSummaryMonth(
     request.nextUrl.searchParams.get("month") ?? undefined,
   );
-  const rows = visibleMofs(inMonth(inYear(all, year), month), me, filters);
+  // These rows carry no money, so the Payment filter is answered by the summary's rows.
+  const paid = filters.pay
+    ? new Set(
+        filterMofs(await loadSummary(false), { pay: filters.pay }).map(
+          (row) => row.id,
+        ),
+      )
+    : null;
+  const rows = visibleMofs(
+    inMonth(inYear(all, year), month),
+    me,
+    filters,
+  ).filter((row) => !paid || paid.has(row.id));
 
   return csvResponse(
     seesOnlyOwnMofs(me.jobRole) ? "my-sales" : "mof-register",

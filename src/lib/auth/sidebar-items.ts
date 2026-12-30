@@ -1,5 +1,6 @@
 import type { Language } from "@/lib/i18n/dictionary";
 import { t } from "@/lib/i18n/t";
+import { canLeadTeam } from "./job-role";
 import {
   type AccessOverrides,
   GUIDE_PAGE,
@@ -51,11 +52,12 @@ export function sidebarItemsFor({
   const main = pages.filter((page) => page.group === "main").map(item);
   const after = pages.filter((page) => page.group === "after").map(item);
 
-  if (isAdmin) {
+  // A director who is not an admin gets Sales Performance for their own team.
+  if (isAdmin || canLeadTeam(viewer.jobRole)) {
     // Demo order below the divider: Guide, Sales Performance, People, Tasks, Tools & Forms, Leave.
-    const adminLinks: SidebarItem[] = [
-      { key: "people", label: "People", href: "/people" },
-    ];
+    const adminLinks: SidebarItem[] = isAdmin
+      ? [{ key: "people", label: "People", href: "/people" }]
+      : [];
     if (!after.some((page) => page.key === "perf")) {
       adminLinks.unshift({
         key: "perf",

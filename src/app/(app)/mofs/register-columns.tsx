@@ -9,6 +9,8 @@ import { isFinalStage, MOF_STAGE_TONE } from "@/lib/domain/mof-stages";
 import { SITE_STAGE_LABEL, siteStagePercent } from "@/lib/domain/site-stage";
 import { formatDate, formatDayMonth } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
+import { cn } from "@/lib/utils";
+import { isLowMargin } from "./low-margin";
 import { JobScopeLabel, MofStageLabel } from "./schemas";
 import { StageSelect } from "./stage-select";
 import { paymentCheckedText, type SummaryRow } from "./summary/summary-data";
@@ -140,10 +142,21 @@ export function registerColumns({
                 </span>
                 {seesMargin && (
                   <>
-                    <span className="font-medium">
+                    <span
+                      className={cn(
+                        "font-medium",
+                        isLowMargin(row.margin?.marginPct) && "text-bad",
+                      )}
+                    >
                       <Signed amount={row.margin?.margin ?? null} />
                     </span>
-                    <span>{percent(row.margin?.marginPct ?? null)}</span>
+                    <span
+                      className={cn(
+                        isLowMargin(row.margin?.marginPct) && "text-bad",
+                      )}
+                    >
+                      {percent(row.margin?.marginPct ?? null)}
+                    </span>
                   </>
                 )}
               </div>
