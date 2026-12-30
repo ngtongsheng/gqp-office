@@ -200,7 +200,7 @@ export function SpreadsheetEditor({
                         field ? "border-x p-0" : "bg-sunk px-2 py-1",
                         typed !== undefined && "bg-warn/10",
                         index === 0 &&
-                          "sticky left-0 z-10 border-r font-mono font-medium",
+                          "sticky left-0 z-10 border-r bg-card font-mono font-medium",
                       )}
                     >
                       {field === null ? (
