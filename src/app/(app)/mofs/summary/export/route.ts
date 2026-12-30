@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { NextRequest } from "next/server";
+import { canSeeRegisterMargin } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { csvResponse } from "@/lib/format/csv-response";
@@ -20,6 +21,7 @@ import {
 export async function GET(request: NextRequest) {
   const me = await requirePage("mof");
   if (!(await seesMofCost(me))) redirect("/not-allowed");
+  const showsMargin = canSeeRegisterMargin(me.jobRole);
 
   const params = Object.fromEntries(request.nextUrl.searchParams);
   const filters = parseMofFilters(params);
@@ -82,8 +84,8 @@ export async function GET(request: NextRequest) {
       row.invoiceDate ? formatDate(row.invoiceDate) : null,
       row.daysOutstanding,
       row.cost,
-      row.margin?.margin ?? null,
-      row.margin?.marginPct ?? null,
+      showsMargin ? (row.margin?.margin ?? null) : null,
+      showsMargin ? (row.margin?.marginPct ?? null) : null,
       row.areaM2,
       paymentCheckedText(row),
       row.deliveryDate ? formatDate(row.deliveryDate) : null,

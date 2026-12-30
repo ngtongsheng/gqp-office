@@ -23,9 +23,11 @@ const column = (
  */
 export function fullColumns({
   seesCost,
+  seesMargin,
   seesPayments,
 }: {
   seesCost: boolean;
+  seesMargin: boolean;
   seesPayments: boolean;
 }): FullColumn[] {
   return [
@@ -53,9 +55,9 @@ export function fullColumns({
     ...(seesPayments
       ? [column("Days outstanding", (r) => r.daysOutstanding, "days")]
       : []),
-    ...(seesCost
+    ...(seesCost ? [column("Cost (RM)", (r) => r.cost, "rm")] : []),
+    ...(seesCost && seesMargin
       ? [
-          column("Cost (RM)", (r) => r.cost, "rm"),
           column("Margin (RM)", (r) => r.margin?.margin ?? null, "rm"),
           column("Margin %", (r) => r.margin?.marginPct ?? null, "percent"),
           ...(seesPayments

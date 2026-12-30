@@ -21,9 +21,23 @@ const row = (overrides: Partial<SummaryRow>) =>
   }) as SummaryRow;
 
 const labels = (seesCost: boolean, seesPayments: boolean) =>
-  fullColumns({ seesCost, seesPayments }).map((c) => c.label);
+  fullColumns({ seesCost, seesMargin: seesCost, seesPayments }).map(
+    (c) => c.label,
+  );
 
 describe("fullColumns", () => {
+  it("gives cost without margin to someone who sees cost only", () => {
+    const shown = fullColumns({
+      seesCost: true,
+      seesMargin: false,
+      seesPayments: true,
+    }).map((c) => c.label);
+
+    expect(shown).toContain("Cost (RM)");
+    expect(shown.filter((label) => label.includes("Margin"))).toEqual([]);
+    expect(shown).not.toContain("Received – cost");
+  });
+
   it("has the reference's 30 columns for someone who sees everything", () => {
     expect(labels(true, true)).toHaveLength(30);
   });
@@ -37,7 +51,11 @@ describe("fullColumns", () => {
 
 describe("fullTotals", () => {
   it("adds money and quantities and leaves cancelled orders out", () => {
-    const columns = fullColumns({ seesCost: true, seesPayments: true });
+    const columns = fullColumns({
+      seesCost: true,
+      seesMargin: true,
+      seesPayments: true,
+    });
     const totals = fullTotals(columns, [
       row({}),
       row({ invoice: 200.2 }),

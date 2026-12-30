@@ -1,5 +1,5 @@
 import type { Profile } from "@/lib/auth/current-profile";
-import { isManager } from "@/lib/auth/job-role";
+import { canSeeRegisterMargin, isManager } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { parseMofFilters, visibleMofs } from "../mof-filters";
 import { loadSummary } from "../summary/summary-data";
@@ -22,7 +22,11 @@ export async function loadFullRegister(
     months: [...new Set(all.map((row) => row.loaDate.slice(0, 7)))]
       .sort()
       .reverse(),
-    columns: fullColumns({ seesCost, seesPayments }),
+    columns: fullColumns({
+      seesCost,
+      seesMargin: canSeeRegisterMargin(me.jobRole),
+      seesPayments,
+    }),
     rows: visibleMofs(
       month ? all.filter((row) => row.loaDate.startsWith(month)) : all,
       me,

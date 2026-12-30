@@ -19,6 +19,7 @@ import {
   canEnterPayments,
   canKeyInMof,
   canReviewMofSummary,
+  canSeeRegisterMargin,
   isManager,
 } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
@@ -273,6 +274,7 @@ export default async function MofRegisterPage({
         }
         columns={registerColumns({
           seesCost,
+          seesMargin: canSeeRegisterMargin(me.jobRole),
           seesPayments,
           canEdit,
           paymentsButton: (row) => {
