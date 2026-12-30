@@ -146,6 +146,7 @@ export default async function CustomersPage({
           filters={parseCompanyFilters(params)}
           team={team}
           canFilterByOwner={isManager(me.jobRole)}
+          meId={me.id}
         />
       ) : (
         <PeopleTable

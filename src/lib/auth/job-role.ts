@@ -188,3 +188,7 @@ export const canChangeSettings = (person: { role: Role; jobRole: JobRole }) =>
 /** Sets the next DO running no. (SQL: set_next_do_number). */
 export const canSetNextDoNumber = (jobRole: JobRole) =>
   has(jobRole, ["md", "support", "accounts"]);
+
+/** The MOF register's Summary tab: sales against targets (SQL: mof_sales_targets). */
+export const canReviewMofSummary = (jobRole: JobRole) =>
+  has(jobRole, ["md", "accounts"]);

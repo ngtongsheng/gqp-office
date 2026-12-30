@@ -18,17 +18,23 @@ import {
   orderTotal,
   totalAreaM2,
 } from "@/lib/domain/mof-totals";
-import { SITE_STAGES, type SiteStage } from "@/lib/domain/site-stage";
+import {
+  SITE_STAGES,
+  type SiteStage,
+  siteStagePercent,
+} from "@/lib/domain/site-stage";
 import {
   hasLiveSupplierPo,
+  SUPPLIER_PO_STATUS_LABEL,
   SUPPLIER_PO_STATUSES,
 } from "@/lib/domain/supplier-po";
-import { isUnijoy, UNIJOY } from "@/lib/domain/unijoy";
+import { isUnijoy, UNIJOY, unijoyM2 } from "@/lib/domain/unijoy";
 import { todayMyt } from "@/lib/format/date";
 import { fromCents, sumRm, toCents } from "@/lib/format/money";
+import { roundQuantity } from "@/lib/format/quantity";
 import { createClient } from "@/lib/supabase/server";
 import { mofPeople } from "../mof-people";
-import { JobScope, LineUnit, StockType } from "../schemas";
+import { JobScope, LineUnit, StockType, StockTypeLabel } from "../schemas";
 
 const mofRows = z.array(
   z.object({
@@ -57,6 +63,7 @@ const mofRows = z.array(
     ),
     site_stage: z.enum(SITE_STAGES),
     latest_update: z.string().nullable(),
+    latest_update_on: z.string().nullable(),
     approvals_in_writing: z.boolean(),
     artwork_signed_off: z.boolean(),
     down_payment_received: z.boolean(),
@@ -93,12 +100,25 @@ export type SummaryRow = {
   scope: z.infer<typeof JobScope>;
   /** The floor types on the MOF, without adhesive or accessories. */
   products: string;
+  /** Where the goods come from, e.g. "Indent". */
+  stock: string;
+  /** A supplier PO is raised and not cancelled. */
+  poTracked: boolean;
   siteStage: SiteStage;
   /** How far the deliveries are, e.g. "Delivery scheduled". */
   delivery: string;
   /** How many of the three checks before proceeding are ticked. */
   ticks: number;
   latestUpdate: string | null;
+  latestUpdateOn: string | null;
+  /** m² on the Unijoy product lines. */
+  unijoyM2: number;
+  /** The product lines' quantities added up. */
+  qty: number;
+  /** Where the supplier POs are, e.g. "Shipping". */
+  shipment: string;
+  /** The site's progress in percent. */
+  progress: number;
   installer: string | null;
   invoice: number;
   received: number;
@@ -142,7 +162,7 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
     supabase
       .from("mofs")
       .select(
-        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, delivery_orders(payment_checked, is_final, jobs!inner(status)), site_stage, latest_update, approvals_in_writing, artwork_signed_off, down_payment_received, mof_lines(product, supplier, stock_type, qty, unit, area_m2), payments(amount), supplier_pos(status)",
+        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, delivery_orders(payment_checked, is_final, jobs!inner(status)), site_stage, latest_update, latest_update_on, approvals_in_writing, artwork_signed_off, down_payment_received, mof_lines(product, supplier, stock_type, qty, unit, area_m2), payments(amount), supplier_pos(status)",
       )
       .order("loa_date", { ascending: false })
       .order("mof_no", { ascending: false }),
@@ -198,6 +218,12 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
       accountsContact: row.accounts_contact,
       scope: row.scope,
       products: mainProducts(row.mof_lines),
+      stock: [
+        ...new Set(
+          row.mof_lines.map((line) => StockTypeLabel[line.stock_type]),
+        ),
+      ].join(", "),
+      poTracked: hasLiveSupplierPo(row.supplier_pos),
       siteStage: row.site_stage,
       delivery: deliveryStatus(
         row.delivery_orders.map((order) => ({
@@ -211,6 +237,24 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
         row.down_payment_received,
       ].filter(Boolean).length,
       latestUpdate: row.latest_update,
+      latestUpdateOn: row.latest_update_on,
+      unijoyM2: unijoyM2(
+        row.mof_lines.map((line) => ({
+          supplier: line.supplier,
+          areaM2: line.area_m2,
+        })),
+      ),
+      qty: roundQuantity(
+        row.mof_lines.reduce((total, line) => total + line.qty, 0),
+      ),
+      shipment: [
+        ...new Set(
+          row.supplier_pos
+            .filter((po) => po.status !== "cancelled")
+            .map((po) => SUPPLIER_PO_STATUS_LABEL[po.status]),
+        ),
+      ].join(", "),
+      progress: siteStagePercent(row.site_stage),
       installer: row.installer_name,
       invoice,
       received,

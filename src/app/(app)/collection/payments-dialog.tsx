@@ -37,6 +37,8 @@ type PaymentsDialogProps = {
   canEnter: boolean;
   /** Malaysia date, so the default matches the server. */
   today: string;
+  /** The button's words for someone who may record payments. */
+  addLabel?: string;
 };
 
 /** The payments on one order, and for the MD and HR & Accounts a form to add one. */
@@ -48,6 +50,7 @@ export function PaymentsDialog({
   invoices,
   canEnter,
   today,
+  addLabel = "Payments",
 }: PaymentsDialogProps) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -76,7 +79,7 @@ export function PaymentsDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          {canEnter ? "Payments" : "View payments"}
+          {canEnter ? addLabel : "View payments"}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">

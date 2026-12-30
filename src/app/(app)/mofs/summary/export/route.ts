@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
       "Project",
       "Salesperson",
       "Customer contact",
-      "Accounts contact",
+      "Invoice email to",
       "Job scope",
       "Product",
       "Installer",

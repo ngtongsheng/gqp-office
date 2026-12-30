@@ -51,10 +51,13 @@ export async function CompaniesTable({
   filters,
   team,
   canFilterByOwner,
+  meId,
 }: {
   filters: CompanyFilters;
   team: TeamMember[];
+  /** Managers pick any salesperson; everyone else picks between all and their own. */
   canFilterByOwner: boolean;
+  meId: string;
 }) {
   const rows = filterCompanies(await loadCompanies(), filters);
   const peopleCount = rows.reduce((total, row) => total + row.people.length, 0);
@@ -75,21 +78,25 @@ export async function CompaniesTable({
           defaultValue={filters.q}
           className="w-full sm:w-64"
         />
-        {canFilterByOwner && (
-          <Select name="owner" defaultValue={filters.owner ?? ALL}>
-            <SelectTrigger aria-label="Salesperson" className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>Everyone</SelectItem>
-              {team.map((member) => (
+        <Select name="owner" defaultValue={filters.owner ?? ALL}>
+          <SelectTrigger aria-label="Salesperson" className="w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>
+              {canFilterByOwner ? "Everyone" : "All companies"}
+            </SelectItem>
+            {canFilterByOwner ? (
+              team.map((member) => (
                 <SelectItem key={member.id} value={member.id}>
                   {member.name}
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
+              ))
+            ) : (
+              <SelectItem value={meId}>My companies</SelectItem>
+            )}
+          </SelectContent>
+        </Select>
         <Select name="type" defaultValue={filters.type ?? ALL}>
           <SelectTrigger aria-label="Company type" className="w-44">
             <SelectValue />

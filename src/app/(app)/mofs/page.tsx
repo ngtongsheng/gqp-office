@@ -14,17 +14,31 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { canEditRegister, canKeyInMof, isManager } from "@/lib/auth/job-role";
+import {
+  canEditRegister,
+  canEnterPayments,
+  canKeyInMof,
+  canReviewMofSummary,
+  isManager,
+} from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
+import { summariseCollection } from "@/lib/domain/collection";
 import { todayMyt } from "@/lib/format/date";
-import { loadUnijoyYear } from "../dashboard/unijoy-data";
+import { formatRm } from "@/lib/format/money";
+import {
+  loadCollectionOrders,
+  loadPaymentThreshold,
+} from "../collection/collection-data";
+import { PaymentsDialog } from "../collection/payments-dialog";
+import { FullRegisterView } from "./full/full-register-view";
 import { importMofs, previewMofImport } from "./import-actions";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
 import { registerColumns } from "./register-columns";
-import { RegisterTotals } from "./register-totals";
+import { RegisterSummary } from "./register-summary";
+import { RegisterTabs } from "./register-tabs";
 import { MofStage, MofStageLabel } from "./schemas";
 import {
   inMonth,
@@ -57,19 +71,44 @@ export default async function MofRegisterPage({
     loadSummary(seesCost),
     getTeamDirectory(),
   ]);
+  const canReview = canReviewMofSummary(me.jobRole);
+  if (canReview && params.tab === "summary") {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="MOF register"
+          description="This year's sales and collection. Cancelled orders are left out."
+          actions={<RegisterTabs active="summary" summary />}
+        />
+        <RegisterSummary rows={all} />
+      </div>
+    );
+  }
+  if (!ownOnly && params.tab === "full") {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="MOF register"
+          description="Every column of every MOF. Cancelled orders are greyed and left out of the totals."
+          actions={<RegisterTabs active="full" summary={canReview} />}
+        />
+        <FullRegisterView me={me} params={params} />
+      </div>
+    );
+  }
   const thisYear = Number(todayMyt().slice(0, 4));
   const years = summaryYears(all, thisYear);
   const year = parseSummaryYear(params.year, years);
   const month = parseSummaryMonth(params.month);
   const rows = visibleMofs(inMonth(inYear(all, year), month), me, filters);
-  // The boxes are for the people who see cost; everyone else gets the list alone.
-  const summary = seesCost
-    ? {
-        totals: summaryTotals(rows),
-        // A yearly company figure, so the month, stage and person filters leave it alone.
-        unijoy: await loadUnijoyYear(`${year ?? thisYear}-01-01`),
-      }
-    : null;
+  const today = todayMyt();
+  // As the database allows: managers, Purchasing, and salespeople for their own orders.
+  const seesPayments =
+    ownOnly || isManager(me.jobRole) || me.jobRole === "support";
+  const [collection, threshold] = seesPayments
+    ? await Promise.all([loadCollectionOrders(), loadPaymentThreshold()])
+    : [[], 0];
+  const moneyOf = new Map(collection.map((order) => [order.id, order]));
   const filtered =
     year !== null ||
     month !== null ||
@@ -83,10 +122,11 @@ export default async function MofRegisterPage({
         description={
           ownOnly
             ? "Every MOF registered under your name. This is your sales achievement."
-            : "One line per MOF. Cancelled orders are left out of the totals."
+            : "Register the MOF as soon as the client's PO or LOA comes in. It updates the salesperson's sales, Collection and Site Work straight away."
         }
         actions={
           <>
+            {!ownOnly && <RegisterTabs active="list" summary={canReview} />}
             <DownloadCsvButton
               path={seesCost ? "/mofs/summary/export" : "/mofs/export"}
               query={{
@@ -197,7 +237,9 @@ export default async function MofRegisterPage({
           </Button>
         )}
       </form>
-      {summary && <RegisterTotals {...summary} />}
+      <p className="text-sm text-muted-foreground">
+        {rows.length} MOFs · {formatRm(summaryTotals(rows).invoice)}
+      </p>
       <DataTable
         stickyHeader
         rows={rows}
@@ -217,10 +259,30 @@ export default async function MofRegisterPage({
         }
         columns={registerColumns({
           seesCost,
-          // As the database allows: managers, Purchasing, and salespeople for their own orders.
-          seesPayments:
-            ownOnly || isManager(me.jobRole) || me.jobRole === "support",
+          seesPayments,
           canEdit,
+          paymentsButton: (row) => {
+            const order = moneyOf.get(row.id);
+            if (!order) return null;
+            return (
+              <PaymentsDialog
+                mofId={row.id}
+                title={`${row.mofNo} · ${row.projectName}`}
+                outstanding={
+                  summariseCollection(
+                    order.invoice,
+                    order.payments.map((payment) => payment.amount),
+                    threshold,
+                  ).outstanding
+                }
+                payments={order.payments}
+                invoices={order.invoices}
+                canEnter={canEnterPayments(me.jobRole)}
+                today={today}
+                addLabel="+ Invoice / payment"
+              />
+            );
+          },
         })}
       />
     </div>
