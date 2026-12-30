@@ -81,6 +81,6 @@ describe("save_mof_cells", () => {
 
   it("refuses a salesperson", async () => {
     await t.actAs("sales");
-    await expect(save({ customer_contact: "Me" })).rejects.toThrow();
+    await expect(save({ customer_name: "Me" })).rejects.toThrow();
   });
 });

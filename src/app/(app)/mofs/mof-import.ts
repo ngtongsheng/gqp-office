@@ -98,6 +98,7 @@ const allFields = [
   { key: "loaNo", label: "LOA no" },
   { key: "quoteNo", label: "Quote no" },
   { key: "siteAddress", label: "Site address", aliases: ["Site"] },
+  { key: "customerName", label: "Customer name" },
   { key: "customerContact", label: "Customer contact" },
   {
     key: "accountsContact",
@@ -312,7 +313,7 @@ function mofImportSchema(
           customerContact: cells.customerContact,
           accountsContact: cells.accountsContact,
           // The paste has one contact column each; the separate boxes are for the form.
-          customerName: "",
+          customerName: cells.customerName,
           customerMobile: "",
           accountsName: "",
           accountsMobile: "",
@@ -449,6 +450,7 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
       quote_no: form.quoteNo,
       site_address: form.siteAddress,
       customer_contact: form.customerContact,
+      customer_name: form.customerName,
       accounts_contact: form.accountsContact,
       scope: form.scope,
       installer_name: form.installerName,
@@ -485,6 +487,7 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
         quote_no: has("quoteNo"),
         site_address: has("siteAddress"),
         customer_contact: has("customerContact"),
+        customer_name: has("customerName"),
         accounts_contact: has("accountsContact"),
         scope: has("scope"),
         installer_name: has("installer"),

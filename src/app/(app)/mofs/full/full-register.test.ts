@@ -24,8 +24,8 @@ const labels = (seesCost: boolean, seesPayments: boolean) =>
   fullColumns({ seesCost, seesPayments }).map((c) => c.label);
 
 describe("fullColumns", () => {
-  it("has the reference's 29 columns for someone who sees everything", () => {
-    expect(labels(true, true)).toHaveLength(29);
+  it("has the reference's 30 columns for someone who sees everything", () => {
+    expect(labels(true, true)).toHaveLength(30);
   });
 
   it("hides cost and received money from people who may not see them", () => {

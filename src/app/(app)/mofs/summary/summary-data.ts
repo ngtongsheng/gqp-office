@@ -46,6 +46,8 @@ const mofRows = z.array(
     company_name: z.string(),
     project_name: z.string(),
     customer_contact: z.string().nullable(),
+    customer_name: z.string().nullable(),
+    customer_mobile: z.string().nullable(),
     accounts_contact: z.string().nullable(),
     scope: JobScope,
     installer_name: z.string().nullable(),
@@ -96,6 +98,8 @@ export type SummaryRow = {
   companyName: string;
   projectName: string;
   customerContact: string | null;
+  customerName: string | null;
+  customerMobile: string | null;
   accountsContact: string | null;
   scope: z.infer<typeof JobScope>;
   /** The floor types on the MOF, without adhesive or accessories. */
@@ -164,7 +168,7 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
     supabase
       .from("mofs")
       .select(
-        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, delivery_orders(payment_checked, is_final, jobs!inner(status)), site_stage, latest_update, latest_update_on, approvals_in_writing, artwork_signed_off, down_payment_received, mof_lines(product, supplier, stock_type, qty, unit, area_m2), payments(amount), supplier_pos(status)",
+        "id, mof_no, loa_date, salesperson_id, second_salesperson_id, company_name, project_name, customer_contact, customer_name, customer_mobile, accounts_contact, scope, installer_name, contract_sum, vo_amount, retention_pct, invoice_no, invoice_date, delivery_date, stage, delivery_orders(payment_checked, is_final, jobs!inner(status)), site_stage, latest_update, latest_update_on, approvals_in_writing, artwork_signed_off, down_payment_received, mof_lines(product, supplier, stock_type, qty, unit, area_m2), payments(amount), supplier_pos(status)",
       )
       .order("loa_date", { ascending: false })
       .order("mof_no", { ascending: false }),
@@ -217,6 +221,8 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
       companyName: row.company_name,
       projectName: row.project_name,
       customerContact: row.customer_contact,
+      customerName: row.customer_name,
+      customerMobile: row.customer_mobile,
       accountsContact: row.accounts_contact,
       scope: row.scope,
       products: mainProducts(row.mof_lines),

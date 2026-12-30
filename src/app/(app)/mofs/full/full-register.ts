@@ -34,7 +34,9 @@ export function fullColumns({
     column("Salesperson", (r) => r.people),
     column("Company", (r) => r.companyName),
     column("Project", (r) => r.projectName),
-    column("Customer contact", (r) => r.customerContact),
+    column("Customer name", (r) => r.customerName),
+    // Orders keyed before the two were split have one line holding both.
+    column("Customer contact", (r) => r.customerMobile ?? r.customerContact),
     column("Job scope", (r) => JobScopeLabel[r.scope]),
     column("Installer", (r) => r.installer),
     column("Invoice (RM)", (r) => r.invoice, "rm"),

@@ -13,7 +13,12 @@ const INPUT: Partial<Record<NewField, string>> = {
   retentionPct: "number",
 };
 
-const WIDE: NewField[] = ["companyName", "projectName", "latestUpdate"];
+const WIDE: NewField[] = [
+  "companyName",
+  "projectName",
+  "customerName",
+  "latestUpdate",
+];
 
 const cellClass =
   "h-8 w-full min-w-28 bg-transparent px-2 text-xs outline-none focus:bg-card focus:ring-2 focus:ring-ring";
