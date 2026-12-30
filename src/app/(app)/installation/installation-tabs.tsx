@@ -7,7 +7,7 @@ import {
   type InstallationTab,
 } from "./installation-params";
 
-/** The demo's segment control. The Site supervisors view joins it with the bookings page. */
+/** The demo's segment control. */
 export function InstallationTabs({
   t,
   active,

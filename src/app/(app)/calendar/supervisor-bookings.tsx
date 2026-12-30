@@ -15,51 +15,50 @@ import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { weekDays } from "@/lib/domain/calendar-grid";
 import { addDays, formatDate, todayMyt } from "@/lib/format/date";
 import type { Translate } from "@/lib/i18n/translate";
-import { parseCalendarParams, stepDate } from "../calendar/calendar-params";
-import { SegmentLinks } from "../site-work/segment-links";
 import {
   loadBookableProjects,
   loadCalendarBookings,
   loadSiteSupervisors,
-} from "./booking-data";
-import { BookingDialog } from "./booking-form";
-import { calendarItems } from "./calendar-items";
-import { loadCalendarJobs } from "./calendar-jobs";
-import { installationHref } from "./installation-params";
-import { InstallationTabs } from "./installation-tabs";
-import { loadInstallerChoices } from "./installer-data";
-import { JobList } from "./job-list";
-import { loadSalespeople } from "./job-people-data";
-import { SupervisorBookingTable } from "./supervisor-booking-table";
+} from "../installation/booking-data";
+import { BookingDialog } from "../installation/booking-form";
+import { calendarItems } from "../installation/calendar-items";
+import { loadCalendarJobs } from "../installation/calendar-jobs";
+import { loadInstallerChoices } from "../installation/installer-data";
+import { JobList } from "../installation/job-list";
+import { loadSalespeople } from "../installation/job-people-data";
+import { SupervisorBookingTable } from "../installation/supervisor-booking-table";
+import { SegmentLinks } from "../site-work/segment-links";
+import { type CalendarParams, calendarHref, stepDate } from "./calendar-params";
+import { ViewTabs } from "./view-tabs";
 
 const WHO_ALL = "all";
 
 type SupervisorBookingsProps = {
   t: Translate;
   me: Profile;
-  query: Record<string, string | string[] | undefined>;
-  title: string;
-  description: string;
+  params: CalendarParams;
 };
 
 /**
- * The Site supervisors view (demo: supSchedule): the week of each supervisor's jobs and
+ * The calendar's Site supervisors view (demo: supSchedule): the week of each supervisor's jobs and
  * bookings, and the bookings coming up with their status and reply. A Site Supervisor sees
  * and answers their own.
  */
 export async function SupervisorBookings({
   t,
   me,
-  query,
-  title,
-  description,
+  params,
 }: SupervisorBookingsProps) {
-  const params = parseCalendarParams(query, todayMyt(), "week");
   const today = todayMyt();
   const canSchedule = canScheduleJobs(me.jobRole);
   const canBook = canBookSiteSupervisor(me.jobRole);
   const ownOnly = me.jobRole === "site" ? me.id : null;
-  const supervisorFilter = ownOnly ?? params.who ?? null;
+  const supervisors = await loadSiteSupervisors();
+  // The calendar's "Who" may name someone who is not a supervisor; that shows everyone.
+  const who = ownOnly
+    ? undefined
+    : supervisors.find(({ id }) => id === params.who)?.id;
+  const supervisorFilter = ownOnly ?? who ?? null;
 
   const days = weekDays(params.date);
   const from = days[0];
@@ -70,7 +69,6 @@ export async function SupervisorBookings({
     weekBookings,
     comingUp,
     team,
-    supervisors,
     projects,
     installers,
     salespeople,
@@ -80,18 +78,18 @@ export async function SupervisorBookings({
     loadCalendarBookings(from, to, supervisorFilter),
     loadCalendarBookings(today, addDays(today, 365), supervisorFilter),
     getTeamDirectory(),
-    loadSiteSupervisors(),
     canBook ? loadBookableProjects(me) : Promise.resolve([]),
     canSchedule ? loadInstallerChoices() : Promise.resolve([]),
     canSchedule ? loadSalespeople() : Promise.resolve([]),
     canOpen(me, "mof"),
   ]);
 
-  const keep = {
-    who: ownOnly ? undefined : params.who,
-    tab: "supervisors",
-  } as const;
-  const href = (date: string) => installationHref({ ...keep, date });
+  const href = (patch: Partial<CalendarParams>) =>
+    calendarHref(
+      { view: "supervisors", who, date: params.date, ...patch },
+      "/calendar",
+      "week",
+    );
   const nameOf = new Map(team.map((member) => [member.id, member.name]));
 
   // A declined booking frees the supervisor's time, so it leaves the week; the table keeps it.
@@ -101,17 +99,19 @@ export async function SupervisorBookings({
     from,
     to,
     supervisorName: (id) => nameOf.get(id) ?? t("Unnamed"),
-    hrefFor: href,
+    hrefFor: (date) => href({ date }),
   });
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader
-        title={title}
-        description={description}
+        title="Calendar & itinerary"
+        description={t(
+          "Check when site supervisors are free, and book one if you need them on site.",
+        )}
         actions={
           <>
-            <InstallationTabs t={t} active="supervisors" />
+            <ViewTabs current="supervisors" href={href} />
             {canBook && supervisors.length > 0 && (
               <BookingDialog
                 supervisors={supervisors}
@@ -125,7 +125,7 @@ export async function SupervisorBookings({
       <div className="flex flex-wrap items-center gap-2">
         <Button asChild size="icon-sm" variant="outline">
           <Link
-            href={href(stepDate("week", params.date, -1))}
+            href={href({ date: stepDate("week", params.date, -1) })}
             aria-label={t("Previous week")}
           >
             <ChevronLeft />
@@ -133,7 +133,7 @@ export async function SupervisorBookings({
         </Button>
         <Button asChild size="icon-sm" variant="outline">
           <Link
-            href={href(stepDate("week", params.date, 1))}
+            href={href({ date: stepDate("week", params.date, 1) })}
             aria-label={t("Next week")}
           >
             <ChevronRight />
@@ -143,30 +143,23 @@ export async function SupervisorBookings({
           {formatDate(from)} – {formatDate(to)}
         </h2>
         <Button asChild size="sm" variant="ghost">
-          <Link href={installationHref(keep)}>{t("This week")}</Link>
+          <Link href={href({ date: today })}>{t("This week")}</Link>
         </Button>
         {!ownOnly && supervisors.length > 0 && (
           <div className="ml-auto">
             <SegmentLinks
               label={t("Site supervisor")}
-              active={params.who ?? WHO_ALL}
+              active={who ?? WHO_ALL}
               items={[
                 {
                   key: WHO_ALL,
                   label: t("Everyone"),
-                  href: installationHref({
-                    date: params.date,
-                    tab: "supervisors",
-                  }),
+                  href: href({ who: undefined }),
                 },
                 ...supervisors.map((supervisor) => ({
                   key: supervisor.id,
                   label: supervisor.name,
-                  href: installationHref({
-                    date: params.date,
-                    who: supervisor.id,
-                    tab: "supervisors",
-                  }),
+                  href: href({ who: supervisor.id }),
                 })),
               ]}
             />
@@ -187,7 +180,7 @@ export async function SupervisorBookings({
         canCorrectDoNo={me.jobRole === "md"}
         canUpdateStatus={canUpdateJobStatus(me.jobRole)}
         canOpenMof={canOpenMof}
-        canAnswerBookings={false}
+        canAnswerBookings={canAnswerBookings(me.jobRole)}
         emptyText={t("No supervisor jobs or bookings.")}
       />
       <section className="flex flex-col gap-2">

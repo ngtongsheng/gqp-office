@@ -8,8 +8,8 @@ import {
 const ID = "11111111-1111-4111-8111-111111111111";
 
 describe("parseInstallationTab", () => {
-  it("knows the supervisors and directory tabs and falls back to the calendar", () => {
-    expect(parseInstallationTab("supervisors")).toBe("supervisors");
+  it("knows the directory tab and falls back to the calendar", () => {
+    expect(parseInstallationTab("supervisors")).toBe("installers");
     expect(parseInstallationTab("contacts")).toBe("contacts");
     expect(parseInstallationTab("nonsense")).toBe("installers");
     expect(parseInstallationTab(undefined)).toBe("installers");
@@ -37,10 +37,10 @@ describe("installationHref", () => {
     );
   });
 
-  it("keeps the supervisors tab in a week link", () => {
+  it("keeps the directory tab in a week link", () => {
     expect(
-      installationHref({ date: "2026-11-16", who: ID, tab: "supervisors" }),
-    ).toBe(`/installation?date=2026-11-16&who=${ID}&tab=supervisors`);
+      installationHref({ date: "2026-11-16", who: ID, tab: "contacts" }),
+    ).toBe(`/installation?date=2026-11-16&who=${ID}&tab=contacts`);
   });
 
   it("opens on the week, so only the month view is named in a link", () => {

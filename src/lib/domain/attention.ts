@@ -84,7 +84,7 @@ const RULES: Record<AttentionKey, Rule> = {
   },
   pendingBookings: {
     tone: "warn",
-    href: () => "/installation",
+    href: () => "/calendar?view=supervisors",
     label: (n) =>
       `${plural(n, "booking request", "booking requests")} to answer`,
   },

@@ -9,9 +9,15 @@ const calendarDate = z.string().refine(isRealDate);
 
 /**
  * "month" and "week" are the grids (installation); "list" and "outcomes" are the sales
- * calendar's Monthly list and Weekly outcomes tabs.
+ * calendar's Monthly list and Weekly outcomes tabs; "supervisors" its Site supervisors tab.
  */
-const calendarView = z.enum(["month", "week", "list", "outcomes"]);
+const calendarView = z.enum([
+  "month",
+  "week",
+  "list",
+  "outcomes",
+  "supervisors",
+]);
 export type CalendarView = z.infer<typeof calendarView>;
 
 // Anything unrecognised falls back to the default, so a hand-edited link never errors.

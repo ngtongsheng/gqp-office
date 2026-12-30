@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
-import { canLeadTeam, isManager } from "@/lib/auth/job-role";
+import { canAnswerBookings, canLeadTeam, isManager } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { weekDays } from "@/lib/domain/calendar-grid";
 import { todayMyt } from "@/lib/format/date";
+import { getT } from "@/lib/i18n/server-t";
 import { canLogActivity } from "../activities/activity-access";
 import { loadHolidays } from "../leave/leave-data";
 import { AddActivityDialog } from "./add-activity-dialog";
@@ -26,8 +27,11 @@ import { CalendarToolbar } from "./calendar-toolbar";
 import { loadColumnIds } from "./load-column-ids";
 import { loadLeaveDays } from "./load-leave-days";
 import { loadTeamDiary } from "./load-team-diary";
-import { MonthlyList } from "./monthly-list";
+import { MonthlyLog } from "./monthly-log";
+import { monthlyLogEntries } from "./monthly-log-entries";
+import { PendingBookingsBanner } from "./pending-bookings-banner";
 import { PlanCallDialog } from "./plan-call-dialog";
+import { SupervisorBookings } from "./supervisor-bookings";
 import { TEAM_GROUPS, teamFilter } from "./team-filter";
 import { TeamWeek } from "./team-week";
 import { teamWeekColumns } from "./team-week-columns";
@@ -54,6 +58,11 @@ export default async function SalesCalendarPage({
     view === "outcomes" && query.date === undefined
       ? { ...parsed, date: defaultOutcomesDate(today) }
       : parsed;
+  if (view === "supervisors") {
+    return (
+      <SupervisorBookings t={await getT(me.language)} me={me} params={params} />
+    );
+  }
   const canAdd = canLogActivity(me.jobRole);
   const [team, columnIds] = await Promise.all([
     getTeamDirectory(),
@@ -67,9 +76,11 @@ export default async function SalesCalendarPage({
     picked: typeof query.who === "string" ? query.who : undefined,
     groups: columnIds.groups,
   });
-  const personId = filter.who;
+  // The Monthly list is one person's log: your own until another name is picked.
+  const isLog = view === "list";
+  const personId = isLog ? (filter.who ?? me.id) : filter.who;
   const showOwner = personId === undefined;
-  const { only } = filter;
+  const only = isLog ? undefined : filter.only;
 
   const period = calendarPeriod(view, params.date);
   const [ownActivities, teamDiary, leave, holidays, todaysCalls, customers] =
@@ -144,37 +155,42 @@ export default async function SalesCalendarPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        title="Calendar & itinerary"
-        description={`${visitsDone} visits done · ${planned} planned this ${period.isMonth ? "month" : "week"}${scope ? ` · ${scope}` : ""}`}
-        actions={
-          <>
-            <ViewTabs current={view} href={href} />
-            {canAdd && (
-              <>
-                <Button asChild size="sm" variant="outline">
-                  <Link href={href({ date: params.date, call: today })}>
-                    Plan a call
-                  </Link>
-                </Button>
-                <Button asChild size="sm">
-                  <Link href={href({ date: params.date, add: today })}>
-                    Add appointment
-                  </Link>
-                </Button>
-              </>
-            )}
-          </>
-        }
-      />
-      <TodaysCalls calls={todaysCalls} />
-      <CalendarToolbar
-        view={view}
-        date={params.date}
-        title={period.title}
-        href={href}
-        filter={filter}
-      />
+      <div className={isLog ? "contents print:hidden" : "contents"}>
+        <PageHeader
+          title="Calendar & itinerary"
+          description={`${visitsDone} visits done · ${planned} planned this ${period.isMonth ? "month" : "week"}${scope ? ` · ${scope}` : ""}`}
+          actions={
+            <>
+              <ViewTabs current={view} href={href} />
+              {canAdd && (
+                <>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={href({ date: params.date, call: today })}>
+                      Plan a call
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm">
+                    <Link href={href({ date: params.date, add: today })}>
+                      Add appointment
+                    </Link>
+                  </Button>
+                </>
+              )}
+            </>
+          }
+        />
+        {canAnswerBookings(me.jobRole) && (
+          <PendingBookingsBanner supervisorId={me.id} />
+        )}
+        <TodaysCalls calls={todaysCalls} />
+        <CalendarToolbar
+          view={view}
+          date={params.date}
+          title={period.title}
+          href={href}
+          filter={isLog ? { ...filter, picked: personId } : filter}
+        />
+      </div>
       {view === "week" &&
         (columns ? (
           <TeamWeek
@@ -205,13 +221,11 @@ export default async function SalesCalendarPage({
             holidayOn={holidayOn}
           />
         ))}
-      {view === "list" && (
-        <MonthlyList
-          activities={activities}
-          meId={me.id}
-          nameOf={nameOf}
-          showOwner={showOwner}
-          replyHref={replyHref}
+      {isLog && personId && (
+        <MonthlyLog
+          name={nameOf.get(personId) ?? "Unnamed"}
+          month={period.title}
+          entries={monthlyLogEntries(activities, personId)}
         />
       )}
       {view === "outcomes" && (
@@ -221,7 +235,7 @@ export default async function SalesCalendarPage({
           picked={isManager(me.jobRole) ? filter.who : undefined}
         />
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className={isLog ? "hidden" : "text-sm text-muted-foreground"}>
         Green = completed · Blue = planned · Amber = outcome not logged · Grey =
         cancelled · Dashed amber = invitation waiting for your reply. Only
         completed visits and site visits count toward the 50-visit target; calls
