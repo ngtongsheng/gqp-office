@@ -93,7 +93,11 @@ const allFields = [
   { key: "quoteNo", label: "Quote no" },
   { key: "siteAddress", label: "Site address", aliases: ["Site"] },
   { key: "customerContact", label: "Customer contact" },
-  { key: "accountsContact", label: "Accounts contact" },
+  {
+    key: "accountsContact",
+    label: "Invoice email to",
+    aliases: ["Accounts contact"],
+  },
   {
     key: "latestUpdate",
     label: "Latest update",

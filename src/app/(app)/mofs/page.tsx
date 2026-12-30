@@ -32,6 +32,7 @@ import {
   loadPaymentThreshold,
 } from "../collection/collection-data";
 import { PaymentsDialog } from "../collection/payments-dialog";
+import { FullRegisterView } from "./full/full-register-view";
 import { importMofs, previewMofImport } from "./import-actions";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
@@ -77,9 +78,21 @@ export default async function MofRegisterPage({
         <PageHeader
           title="MOF register"
           description="This year's sales and collection. Cancelled orders are left out."
-          actions={<RegisterTabs active="summary" />}
+          actions={<RegisterTabs active="summary" summary />}
         />
         <RegisterSummary rows={all} />
+      </div>
+    );
+  }
+  if (!ownOnly && params.tab === "full") {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="MOF register"
+          description="Every column of every MOF. Cancelled orders are greyed and left out of the totals."
+          actions={<RegisterTabs active="full" summary={canReview} />}
+        />
+        <FullRegisterView me={me} params={params} />
       </div>
     );
   }
@@ -113,7 +126,7 @@ export default async function MofRegisterPage({
         }
         actions={
           <>
-            {canReview && <RegisterTabs active="list" />}
+            {!ownOnly && <RegisterTabs active="list" summary={canReview} />}
             <DownloadCsvButton
               path={seesCost ? "/mofs/summary/export" : "/mofs/export"}
               query={{
