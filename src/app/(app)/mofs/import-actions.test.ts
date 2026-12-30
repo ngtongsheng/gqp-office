@@ -222,6 +222,27 @@ describe("importMofs", () => {
     expect(imports[0].rows).toMatchObject([{ received: 400, lines: [] }]);
   });
 
+  it("keeps the Unijoy m2 of a new past order that has no product", async () => {
+    const imports = fakeSupabase();
+
+    await importMofs(
+      request(
+        tsv(
+          [...head, "Contract sum", "Unijoy m2"],
+          ["MOF-401", "5/3/2026", "Mei", "Acme", "Lobby", "1000", "120"],
+        ),
+      ),
+    );
+
+    expect(imports[0].rows).toMatchObject([
+      {
+        lines: [
+          { product: "Past order", supplier: "Unijoy", qty: 120, area_m2: 120 },
+        ],
+      },
+    ]);
+  });
+
   it("updates a saved MOF with only the pasted columns, lines and VO untouched", async () => {
     const imports = fakeSupabase();
     const result = await importMofs(

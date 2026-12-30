@@ -28,7 +28,12 @@ import {
   SUPPLIER_PO_STATUS_LABEL,
   SUPPLIER_PO_STATUSES,
 } from "@/lib/domain/supplier-po";
-import { isUnijoy, UNIJOY, unijoyM2 } from "@/lib/domain/unijoy";
+import {
+  isUnijoy,
+  PAST_ORDER_PRODUCT,
+  UNIJOY,
+  unijoyM2,
+} from "@/lib/domain/unijoy";
 import { todayMyt } from "@/lib/format/date";
 import { fromCents, sumRm, toCents } from "@/lib/format/money";
 import { roundQuantity } from "@/lib/format/quantity";
@@ -121,6 +126,8 @@ export type SummaryRow = {
   qty: number;
   /** The quantity when the MOF has exactly one product line. */
   onlyLineQty: number | null;
+  /** No products keyed, so the Unijoy m² may be typed. */
+  unijoyTypeable: boolean;
   /** Where the supplier POs are, e.g. "Shipping". */
   shipment: string;
   /** The site's progress in percent. */
@@ -253,6 +260,10 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
         })),
       ),
       onlyLineQty: row.mof_lines.length === 1 ? row.mof_lines[0].qty : null,
+      unijoyTypeable:
+        row.mof_lines.length === 0 ||
+        (row.mof_lines.length === 1 &&
+          row.mof_lines[0].product === PAST_ORDER_PRODUCT),
       qty: roundQuantity(
         row.mof_lines.reduce((total, line) => total + line.qty, 0),
       ),

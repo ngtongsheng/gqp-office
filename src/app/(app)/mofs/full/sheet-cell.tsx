@@ -8,6 +8,7 @@ const INPUT: Partial<Record<NewField, string>> = {
   deliveryDate: "date",
   total: "number",
   qty: "number",
+  unijoyM2: "number",
   received: "number",
   cost: "number",
   retentionPct: "number",

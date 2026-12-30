@@ -6,6 +6,7 @@ const line = mofLineSchema.in.shape;
 
 /** The columns that can be typed into, by the label they carry in the Full register. */
 export const EDITABLE = {
+  "Unijoy m²": "unijoyM2",
   "MOF no.": "mofNo",
   "Received (RM)": "received",
   "Total qty": "qty",
@@ -39,6 +40,7 @@ export const cellEditsSchema = z
         id: z.uuid(),
         mofNo: form.mofNo,
         received: mofCostSchema.shape.cost,
+        unijoyM2: mofCostSchema.shape.cost,
         qty: line.qty,
         loaDate: form.loaDate,
         salespersonId: form.salespersonId,
@@ -67,6 +69,7 @@ export type CellEdits = z.infer<typeof cellEditsSchema>;
 const COLUMN: Record<EditableField, string> = {
   mofNo: "mof_no",
   received: "received",
+  unijoyM2: "unijoy_m2",
   qty: "qty",
   loaDate: "loa_date",
   salespersonId: "salesperson_id",

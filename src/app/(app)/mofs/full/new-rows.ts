@@ -15,6 +15,7 @@ const HEADERS: Record<Exclude<NewField, "qty">, string> = {
   scope: "Scope",
   total: "Contract sum",
   received: "Received (RM)",
+  unijoyM2: "Unijoy m2",
   invoiceNo: "Invoice no",
   invoiceDate: "Invoice date",
   customerName: "Customer name",

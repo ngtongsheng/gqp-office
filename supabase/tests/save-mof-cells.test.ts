@@ -79,6 +79,19 @@ describe("save_mof_cells", () => {
     await expect(save({ qty: 12 })).rejects.toThrow("quantity");
   });
 
+  it("keeps the typed Unijoy m2 of an MOF without products", async () => {
+    await t.actAs("md");
+    await save({ unijoy_m2: 120 });
+    await save({ unijoy_m2: 90 });
+
+    await t.actAs(null);
+    const { rows } = await t.db.query(
+      "select supplier, area_m2::float8 as area from public.mof_lines where mof_id = $1",
+      [id],
+    );
+    expect(rows).toEqual([{ supplier: "Unijoy", area: 90 }]);
+  });
+
   it("refuses a salesperson", async () => {
     await t.actAs("sales");
     await expect(save({ customer_name: "Me" })).rejects.toThrow();

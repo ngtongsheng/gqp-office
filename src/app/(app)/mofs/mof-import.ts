@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { TeamMember } from "@/lib/auth/team-directory";
 import { orderTotal } from "@/lib/domain/mof-totals";
+import { PAST_ORDER_PRODUCT, UNIJOY } from "@/lib/domain/unijoy";
 import {
   buildImportPlan,
   type DuplicateChoice,
@@ -120,7 +121,7 @@ const allFields = [
   {
     key: "areaM2",
     label: "Area m2",
-    aliases: ["Area (m²)", "Area", "Unijoy m2"],
+    aliases: ["Area (m²)", "Area", "Unijoy m2", "Unijoy m²"],
   },
 ] as const satisfies readonly ImportField<string>[];
 export type MofKey = (typeof allFields)[number]["key"];
@@ -295,6 +296,20 @@ function mofImportSchema(
         : [];
       if (issues.length > 0) return rejectIssues(issues, ctx);
 
+      // A new past order with an m2 and no product is its Unijoy m2.
+      const pastUnijoy =
+        !saved && pastedLines.length === 1 && isAreaOnly(rowsOfLines(cells)[0]);
+      const lines = pastUnijoy
+        ? [
+            {
+              ...pastedLines[0],
+              product: PAST_ORDER_PRODUCT,
+              supplier: UNIJOY,
+              qty: pastedLines[0].areaM2,
+            },
+          ]
+        : pastedLines;
+
       return {
         form: {
           mofNo: cells.mofNo,
@@ -330,7 +345,7 @@ function mofImportSchema(
           stage,
           latestUpdate: cells.latestUpdate,
           // A past order may be brought in without its products.
-          lines: pastedLines.length > 0 ? pastedLines : [UNCHANGED_LINE],
+          lines: lines.length > 0 ? lines : [UNCHANGED_LINE],
         },
         withoutLines: !saved && pastedLines.length === 0,
         cost: seesCost ? cells.cost : "",
@@ -362,6 +377,9 @@ function mofImportSchema(
       { error: "Received is more than the invoice amount." },
     );
 }
+
+const isAreaOnly = (line: Record<(typeof LINE_KEYS)[number], string>) =>
+  LINE_KEYS.every((key) => (key === "areaM2") === (line[key] !== ""));
 
 function rowsOfLines(cells: Record<(typeof LINE_KEYS)[number], string>) {
   const columns = LINE_KEYS.map((key) => cells[key].split(JOIN));

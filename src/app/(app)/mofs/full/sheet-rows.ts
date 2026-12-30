@@ -11,6 +11,7 @@ const saved = (row: SummaryRow): Record<EditableField, unknown> => ({
   mofNo: row.mofNo,
   received: row.received,
   qty: row.onlyLineQty,
+  unijoyM2: row.unijoyM2,
   loaDate: row.loaDate,
   salespersonId: row.salespersonId,
   companyName: row.companyName,
@@ -58,7 +59,10 @@ export function sheetRows(
         id: row.id,
         mofNo: row.mofNo,
         // A quantity belongs to one product; with none or several it is changed inside the MOF.
-        locked: row.onlyLineQty === null ? (["qty"] as EditableField[]) : [],
+        locked: [
+          ...(row.onlyLineQty === null ? (["qty"] as const) : []),
+          ...(row.unijoyTypeable ? [] : (["unijoyM2"] as const)),
+        ],
         shown: columns.map((column) => shown(column, row)),
         values: Object.fromEntries(
           Object.entries(values).map(([field, value]) => [
