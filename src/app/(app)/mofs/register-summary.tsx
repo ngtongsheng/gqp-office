@@ -6,6 +6,7 @@ import { loadWorkCalendar } from "@/lib/work-calendar";
 import { loadDashboardOrders } from "../dashboard/dashboard-orders";
 import { StatTile } from "../dashboard/dashboard-parts";
 import { loadUnijoyYear } from "../dashboard/unijoy-data";
+import { MonthlySalesTable } from "./monthly-sales";
 import { percent } from "./register-columns";
 import { SalespersonSalesTable } from "./salesperson-sales";
 import { loadSalesTargets, salespersonSales } from "./salesperson-sales-data";
