@@ -19,6 +19,7 @@ import {
   canEnterPayments,
   canKeyInMof,
   canReviewMofSummary,
+  canSeeRegisterMargin,
   isManager,
 } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
@@ -34,8 +35,14 @@ import {
 import { PaymentsDialog } from "../collection/payments-dialog";
 import { FullRegisterView } from "./full/full-register-view";
 import { importMofs, previewMofImport } from "./import-actions";
-import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
+import {
+  ONGOING,
+  parseMofFilters,
+  seesOnlyOwnMofs,
+  visibleMofs,
+} from "./mof-filters";
 import { mofImportFields } from "./mof-import";
+import { PaymentSelect } from "./payment-select";
 import { PoTrackingView } from "./po/po-tracking-view";
 import { registerColumns } from "./register-columns";
 import { RegisterSummary } from "./register-summary";
@@ -81,7 +88,10 @@ export default async function MofRegisterPage({
           description="This year's sales and collection. Cancelled orders are left out."
           actions={<RegisterTabs active="summary" summary />}
         />
-        <RegisterSummary rows={all} />
+        <RegisterSummary
+          rows={all}
+          showsMargin={canSeeRegisterMargin(me.jobRole)}
+        />
       </div>
     );
   }
@@ -126,6 +136,7 @@ export default async function MofRegisterPage({
     year !== null ||
     month !== null ||
     filters.stage !== undefined ||
+    filters.pay !== undefined ||
     filters.person !== undefined;
 
   return (
@@ -144,6 +155,7 @@ export default async function MofRegisterPage({
               path={seesCost ? "/mofs/summary/export" : "/mofs/export"}
               query={{
                 stage: filters.stage,
+                pay: filters.pay,
                 month: month ?? undefined,
                 person: filters.person,
                 year: year === null ? "all" : String(year),
@@ -213,12 +225,14 @@ export default async function MofRegisterPage({
             ))}
           </SelectContent>
         </Select>
+        {seesPayments && <PaymentSelect value={filters.pay} allValue={ALL} />}
         <Select name="stage" defaultValue={filters.stage ?? ALL}>
           <SelectTrigger aria-label="Stage" className="w-56">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All stages</SelectItem>
+            <SelectItem value={ONGOING}>All ongoing</SelectItem>
             {MofStage.options.map((stage) => (
               <SelectItem key={stage} value={stage}>
                 {MofStageLabel[stage]}
@@ -273,6 +287,7 @@ export default async function MofRegisterPage({
         }
         columns={registerColumns({
           seesCost,
+          seesMargin: canSeeRegisterMargin(me.jobRole),
           seesPayments,
           canEdit,
           paymentsButton: (row) => {

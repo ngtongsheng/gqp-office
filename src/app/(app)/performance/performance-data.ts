@@ -44,10 +44,14 @@ const profileRows = z.array(
 
 /**
  * Every order that is not cancelled with its contract sum, variation orders and what was
- * received, and everyone's yearly target, join and leave dates and team lead. Admins only: the database lets nobody else read other people's targets. Cost is
+ * received, and everyone's yearly target, join and leave dates and team lead. Admins read everyone's targets; a director only their own team's. Cost is
  * asked for only when the viewer may see it.
  */
-export async function loadPerformance(seesCost: boolean): Promise<{
+export async function loadPerformance(
+  seesCost: boolean,
+  /** A director who is not an admin reads their team's people through the database function. */
+  teamOnly = false,
+): Promise<{
   orders: PerformanceOrder[];
   people: PerformancePerson[];
 }> {
@@ -64,11 +68,13 @@ export async function loadPerformance(seesCost: boolean): Promise<{
     seesCost
       ? supabase.from("mof_cost_totals").select("mof_id, cost")
       : Promise.resolve({ data: [], error: null }),
-    supabase
-      .from("profiles")
-      .select(
-        "id, full_name, yearly_target, job_role, reports_to, joined_on, left_on",
-      ),
+    teamOnly
+      ? supabase.rpc("team_performance_people")
+      : supabase
+          .from("profiles")
+          .select(
+            "id, full_name, yearly_target, job_role, reports_to, joined_on, left_on",
+          ),
     loadMyTeam(),
   ]);
   if (mofsResult.error) {
@@ -85,22 +91,26 @@ export async function loadPerformance(seesCost: boolean): Promise<{
     costRows.parse(costsResult.data).map((row) => [row.mof_id, row.cost]),
   );
   return {
-    orders: mofRows.parse(mofsResult.data).map((row) => ({
-      mofId: row.id,
-      mofNo: row.mof_no,
-      projectName: row.project_name,
-      companyName: row.company_name,
-      stage: row.stage,
-      salespersonId: row.salesperson_id,
-      loaDate: row.loa_date,
-      contractSum: row.contract_sum,
-      variationOrders: row.mof_variation_orders.map((vo) => ({
-        confirmedOn: vo.confirmed_on,
-        amount: vo.amount,
+    // A team order shared with someone outside the team stays on its own salesperson's row.
+    orders: mofRows
+      .parse(mofsResult.data)
+      .filter((row) => inMyTeam(team, row.salesperson_id))
+      .map((row) => ({
+        mofId: row.id,
+        mofNo: row.mof_no,
+        projectName: row.project_name,
+        companyName: row.company_name,
+        stage: row.stage,
+        salespersonId: row.salesperson_id,
+        loaDate: row.loa_date,
+        contractSum: row.contract_sum,
+        variationOrders: row.mof_variation_orders.map((vo) => ({
+          confirmedOn: vo.confirmed_on,
+          amount: vo.amount,
+        })),
+        received: sumRm(row.payments.map((payment) => payment.amount)),
+        cost: costOf.get(row.id) ?? null,
       })),
-      received: sumRm(row.payments.map((payment) => payment.amount)),
-      cost: costOf.get(row.id) ?? null,
-    })),
     // Orders are already the team's (mofs policy); people with a target are listed even without
     // sales, so a director's list is cut to the team here.
     people: profileRows

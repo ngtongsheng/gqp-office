@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { canSeeRegisterMargin } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { endOfMonth } from "@/lib/domain/calendar-grid";
@@ -110,15 +111,17 @@ export default async function MofDashboardPage({
           value={formatRm(sales.year.value)}
         />
         <StatTile label="Balance not yet received" value={formatRm(unpaid)} />
-        <StatTile
-          label="Average margin % (year to date)"
-          value={
-            yearToMonth.marginPct === null
-              ? "–"
-              : `${yearToMonth.marginPct.toFixed(1)}%`
-          }
-          note="MOFs with a cost entered"
-        />
+        {canSeeRegisterMargin(me.jobRole) && (
+          <StatTile
+            label="Average margin % (year to date)"
+            value={
+              yearToMonth.marginPct === null
+                ? "–"
+                : `${yearToMonth.marginPct.toFixed(1)}%`
+            }
+            note="MOFs with a cost entered"
+          />
+        )}
         <StatTile label="Open projects" value={projects.length} />
         <StatTile
           label="DOs this month not yet signed"

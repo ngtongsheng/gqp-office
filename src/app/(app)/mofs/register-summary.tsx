@@ -22,7 +22,13 @@ import {
 } from "./summary/summary-data";
 
 /** The Summary tab: this year's figures and each salesperson against their target. */
-export async function RegisterSummary({ rows }: { rows: SummaryRow[] }) {
+export async function RegisterSummary({
+  rows,
+  showsMargin,
+}: {
+  rows: SummaryRow[];
+  showsMargin: boolean;
+}) {
   const today = todayMyt();
   const year = Number(today.slice(0, 4));
   const [orders, people, calendar, unijoy] = await Promise.all([
@@ -59,11 +65,13 @@ export async function RegisterSummary({ rows }: { rows: SummaryRow[] }) {
           value={formatRm(outstanding)}
           note="Including not invoiced yet"
         />
-        <StatTile
-          label="Average margin (YTD)"
-          value={percent(marginPct)}
-          note="MOFs with cost keyed in"
-        />
+        {showsMargin && (
+          <StatTile
+            label="Average margin (YTD)"
+            value={percent(marginPct)}
+            note="MOFs with cost keyed in"
+          />
+        )}
         <StatTile
           label="Received"
           value={formatRm(received)}

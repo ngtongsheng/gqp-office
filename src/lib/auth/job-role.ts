@@ -91,6 +91,10 @@ export const canSeeHr = (jobRole: JobRole) => has(jobRole, ["md", "accounts"]);
 export const canStartQuote = (jobRole: JobRole) =>
   has(jobRole, ["md", "director", "bd", "sales"]);
 
+/** Sees the margin columns of the MOF register; others who see cost get cost alone. */
+export const canSeeRegisterMargin = (jobRole: JobRole) =>
+  has(jobRole, ["md", "accounts"]);
+
 /** Approves or returns a costing below the minimum margin (SQL: guard_quote_revision_write). */
 export const canApproveQuote = (jobRole: JobRole) =>
   has(jobRole, ["md", "director"]);

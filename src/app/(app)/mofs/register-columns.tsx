@@ -9,6 +9,8 @@ import { isFinalStage, MOF_STAGE_TONE } from "@/lib/domain/mof-stages";
 import { SITE_STAGE_LABEL, siteStagePercent } from "@/lib/domain/site-stage";
 import { formatDate, formatDayMonth } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
+import { cn } from "@/lib/utils";
+import { isLowMargin } from "./low-margin";
 import { JobScopeLabel, MofStageLabel } from "./schemas";
 import { StageSelect } from "./stage-select";
 import { paymentCheckedText, type SummaryRow } from "./summary/summary-data";
@@ -24,11 +26,13 @@ export const percent = (value: number | null) =>
 /** Related details share a column; cost and margin only for a person who may see them. */
 export function registerColumns({
   seesCost,
+  seesMargin,
   seesPayments,
   canEdit,
   paymentsButton,
 }: {
   seesCost: boolean;
+  seesMargin: boolean;
   /** Others get no payments back from the database, which would read as "nothing received". */
   seesPayments: boolean;
   canEdit: boolean;
@@ -128,7 +132,7 @@ export function registerColumns({
       ? [
           {
             key: "margin",
-            header: "Cost / margin",
+            header: seesMargin ? "Cost / margin" : "Cost",
             className: AMOUNTS,
             numeric: true,
             cell: (row: SummaryRow) => (
@@ -136,10 +140,25 @@ export function registerColumns({
                 <span className="text-bad">
                   Cost {row.cost === null ? "–" : formatRm(row.cost)}
                 </span>
-                <span className="font-medium">
-                  <Signed amount={row.margin?.margin ?? null} />
-                </span>
-                <span>{percent(row.margin?.marginPct ?? null)}</span>
+                {seesMargin && (
+                  <>
+                    <span
+                      className={cn(
+                        "font-medium",
+                        isLowMargin(row.margin?.marginPct) && "text-bad",
+                      )}
+                    >
+                      <Signed amount={row.margin?.margin ?? null} />
+                    </span>
+                    <span
+                      className={cn(
+                        isLowMargin(row.margin?.marginPct) && "text-bad",
+                      )}
+                    >
+                      {percent(row.margin?.marginPct ?? null)}
+                    </span>
+                  </>
+                )}
               </div>
             ),
           },

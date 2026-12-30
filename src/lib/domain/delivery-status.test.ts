@@ -4,7 +4,7 @@ import {
   deliveryStatus,
   isDoRunningNo,
   missingDeliveryChecks,
-  pastOrderDelivered,
+  pastOrderProgress,
 } from "./delivery-status";
 
 const delivery = (
@@ -97,25 +97,36 @@ describe("missingDeliveryChecks", () => {
   });
 });
 
-describe("pastOrderDelivered", () => {
+describe("pastOrderProgress", () => {
   const order = {
     mofDate: "2026-02-01",
+    stage: "pending_delivery",
     deliveryDate: "2026-02-24",
     deliveryOrders: 0,
   };
 
   it("counts a 2026 order delivered once its delivery date has come", () => {
-    expect(pastOrderDelivered(order, "2026-02-24")).toBe(true);
-    expect(pastOrderDelivered(order, "2026-02-23")).toBe(false);
+    expect(pastOrderProgress(order, "2026-02-24")).toBe("delivered");
+    expect(pastOrderProgress(order, "2026-02-23")).toBe(null);
   });
 
-  it("leaves orders with delivery orders, and 2027 orders, to their DOs", () => {
+  it("counts a finished 2026 order completed, paid or not", () => {
+    const today = "2026-03-01";
+    for (const stage of ["closed", "completed_payment_pending"]) {
+      expect(
+        pastOrderProgress({ ...order, stage, deliveryDate: null }, today),
+      ).toBe("completed");
+    }
+  });
+
+  it("leaves orders with delivery orders, and 2027 orders, alone", () => {
+    const closed = { ...order, stage: "closed" };
     const today = "2027-03-01";
-    expect(pastOrderDelivered({ ...order, deliveryOrders: 1 }, today)).toBe(
-      false,
+    expect(pastOrderProgress({ ...closed, deliveryOrders: 1 }, today)).toBe(
+      null,
     );
-    expect(pastOrderDelivered({ ...order, mofDate: "2027-01-01" }, today)).toBe(
-      false,
+    expect(pastOrderProgress({ ...closed, mofDate: "2027-01-01" }, today)).toBe(
+      null,
     );
   });
 });

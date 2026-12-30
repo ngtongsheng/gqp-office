@@ -1,6 +1,7 @@
 import { Search } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { StatTile, TileGrid } from "@/app/(app)/dashboard/dashboard-parts";
 import { DataTable } from "@/components/app/data-table";
 import { PageHeader } from "@/components/app/page-header";
@@ -13,8 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { getCurrentProfile } from "@/lib/auth/current-profile";
+import { canLeadTeam, canSeeRegisterMargin } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
-import { requireRole } from "@/lib/auth/require-role";
 import { yearPace } from "@/lib/domain/order-rollup";
 import {
   bestMonth,
@@ -58,11 +60,15 @@ export default async function SalesPerformancePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const me = await requireRole("admin");
+  const me = await getCurrentProfile();
+  if (!me) redirect("/sign-in");
+  const isAdmin = me.role === "admin";
+  if (!isAdmin && !canLeadTeam(me.jobRole)) redirect("/not-allowed");
   const today = todayMyt();
   const thisYear = Number(today.slice(0, 4));
-  const seesCost = await seesMofCost(me);
-  const { orders, people } = await loadPerformance(seesCost);
+  // Margin columns follow the MOF register: the MD and HR & Accounts only.
+  const seesCost = canSeeRegisterMargin(me.jobRole) && (await seesMofCost(me));
+  const { orders, people } = await loadPerformance(seesCost, !isAdmin);
 
   const years = [
     ...new Set([
@@ -259,7 +265,7 @@ export default async function SalesPerformancePage({
         Achieved = year-to-date sales ÷ annual target.
         {seesCost
           ? " Margin counts only the MOFs that have a cost."
-          : " Margin is shown to the MD, Purchasing and HR & Accounts."}{" "}
+          : " Margin is shown to the MD and HR & Accounts."}{" "}
         A target is cut to the days someone was here in the year they joined or
         left. Outstanding and collected cover all of a person&apos;s MOFs, from
         any year. Click a name to see their MOFs.

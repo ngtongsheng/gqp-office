@@ -109,24 +109,30 @@ export function missingDeliveryChecks(mof: {
 }
 
 /** Delivery orders start with MOFs dated from this day. */
-const DELIVERY_ORDERS_FROM = "2027-01-01";
+export const DELIVERY_ORDERS_FROM = "2027-01-01";
+
+/** Project stages that say the work itself is finished, paid or not. */
+const WORK_DONE: readonly string[] = ["closed", "completed_payment_pending"];
 
 /**
- * A past order keyed for the record has no delivery order to mark it delivered, so its
- * delivery date does that once the day has come.
+ * How far a past order keyed for the record has got. It has no delivery order or site visit
+ * to move it, so its project stage says it is completed, or its delivery date that it is
+ * delivered once the day has come. Null leaves the order to its own site stage.
  */
-export function pastOrderDelivered(
+export function pastOrderProgress(
   order: {
     mofDate: string;
+    stage: string;
     deliveryDate: string | null;
     deliveryOrders: number;
   },
   today: string,
-): boolean {
-  return (
-    order.mofDate < DELIVERY_ORDERS_FROM &&
-    order.deliveryOrders === 0 &&
-    order.deliveryDate !== null &&
-    order.deliveryDate <= today
-  );
+): "completed" | "delivered" | null {
+  if (order.mofDate >= DELIVERY_ORDERS_FROM || order.deliveryOrders > 0) {
+    return null;
+  }
+  if (WORK_DONE.includes(order.stage)) return "completed";
+  return order.deliveryDate !== null && order.deliveryDate <= today
+    ? "delivered"
+    : null;
 }

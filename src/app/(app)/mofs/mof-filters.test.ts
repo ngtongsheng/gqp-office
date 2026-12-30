@@ -36,6 +36,13 @@ describe("parseMofFilters", () => {
 });
 
 describe("filterMofs", () => {
+  it("keeps everything not closed or cancelled for All ongoing", () => {
+    expect(numbers(filterMofs(rows, { stage: "ongoing" }))).toEqual([
+      "A1",
+      "A3",
+    ]);
+  });
+
   it("filters by stage", () => {
     expect(numbers(filterMofs(rows, { stage: "ordered" }))).toEqual([
       "A1",

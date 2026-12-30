@@ -4,6 +4,7 @@ import { sumRm } from "@/lib/format/money";
 import { roundQuantity } from "@/lib/format/quantity";
 import { JobScopeLabel, MofStageLabel } from "../schemas";
 import type { SummaryRow } from "../summary/summary-data";
+import { customerText } from "./customer-text";
 
 export type FullColumn = {
   label: string;
@@ -23,9 +24,11 @@ const column = (
  */
 export function fullColumns({
   seesCost,
+  seesMargin,
   seesPayments,
 }: {
   seesCost: boolean;
+  seesMargin: boolean;
   seesPayments: boolean;
 }): FullColumn[] {
   return [
@@ -34,9 +37,9 @@ export function fullColumns({
     column("Salesperson", (r) => r.people),
     column("Company", (r) => r.companyName),
     column("Project", (r) => r.projectName),
-    column("Customer name", (r) => r.customerName),
-    // Orders keyed before the two were split have one line holding both.
-    column("Customer contact", (r) => r.customerMobile ?? r.customerContact),
+    column("Customer", (r) =>
+      customerText(r.customerName, r.customerMobile ?? r.customerContact),
+    ),
     column("Job scope", (r) => JobScopeLabel[r.scope]),
     column("Installer", (r) => r.installer),
     column("Invoice (RM)", (r) => r.invoice, "rm"),
@@ -53,9 +56,9 @@ export function fullColumns({
     ...(seesPayments
       ? [column("Days outstanding", (r) => r.daysOutstanding, "days")]
       : []),
-    ...(seesCost
+    ...(seesCost ? [column("Cost (RM)", (r) => r.cost, "rm")] : []),
+    ...(seesCost && seesMargin
       ? [
-          column("Cost (RM)", (r) => r.cost, "rm"),
           column("Margin (RM)", (r) => r.margin?.margin ?? null, "rm"),
           column("Margin %", (r) => r.margin?.marginPct ?? null, "percent"),
           ...(seesPayments
@@ -103,7 +106,16 @@ const fullParams = z.object({
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .optional()
     .catch(undefined),
+  year: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional()
+    .catch(undefined),
 });
+
+/** The year filter, "2026"; anything else means every year. */
+export const parseFullYear = (value: unknown): string | undefined =>
+  fullParams.parse({ year: value }).year;
 
 /** The month filter, "2026-12"; anything else means every month. */
 export const parseFullMonth = (value: unknown): string | undefined =>

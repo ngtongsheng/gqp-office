@@ -15,6 +15,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { isLowMargin } from "../low-margin";
 import type { EditableField } from "./cell-edits";
 import { liveValue } from "./live-values";
 import type { NewField, NewRow } from "./new-rows";
@@ -29,6 +30,8 @@ type Option = { value: string; label: string };
 export type SheetRow = {
   id: string;
   mofNo: string;
+  /** For showing a low margin in red. */
+  marginPct: number | null;
   /** Fields this MOF can't take in the sheet. */
   locked: EditableField[];
   /** What each column shows when it can't be typed into. */
@@ -199,6 +202,9 @@ export function SpreadsheetEditor({
                       className={cn(
                         "whitespace-nowrap",
                         field ? "border-x p-0" : "bg-sunk px-2 py-1",
+                        label.startsWith("Margin") &&
+                          isLowMargin(row.marginPct) &&
+                          "text-bad",
                         typed !== undefined && "bg-warn/10",
                         index === 0 &&
                           "sticky left-0 z-10 border-r bg-card font-mono font-medium",

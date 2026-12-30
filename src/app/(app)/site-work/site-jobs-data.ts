@@ -9,6 +9,7 @@ import {
 } from "@/lib/domain/delivery-status";
 import {
   type InstalledLog,
+  isOnSiteOrder,
   latestInstalled,
   needsFirstVisit,
   nextOnSite,
@@ -56,6 +57,7 @@ const mofRows = z.array(
     project_id: z.string().nullable(),
     site_stage: z.enum(SITE_STAGES),
     created_at: z.string(),
+    loa_date: z.iso.date(),
     site_logs: z.array(
       z.object({
         visited_on: z.iso.date(),
@@ -94,7 +96,7 @@ export async function loadSiteJobs(): Promise<SiteJob[]> {
     supabase
       .from("mofs")
       .select(
-        "id, mof_no, project_name, company_name, salesperson_id, project_id, site_stage, created_at, site_logs(visited_on, created_at, activity, notes, inst_pct, site_follow_ups(done_at)), jobs(id, job_type, status, scheduled_on, ends_on, installer, site_supervisor_id), delivery_orders(job_id, is_final)",
+        "id, mof_no, project_name, company_name, salesperson_id, project_id, site_stage, created_at, loa_date, site_logs(visited_on, created_at, activity, notes, inst_pct, site_follow_ups(done_at)), jobs(id, job_type, status, scheduled_on, ends_on, installer, site_supervisor_id), delivery_orders(job_id, is_final)",
       )
       .not("stage", "in", "(closed,cancelled)")
       .order("mof_no", { ascending: false }),
@@ -121,7 +123,10 @@ export async function loadSiteJobs(): Promise<SiteJob[]> {
     ]);
   }
 
-  return mofRows.parse(mofs.data).map((row) => {
+  const onSite = mofRows
+    .parse(mofs.data)
+    .filter((row) => isOnSiteOrder(row.loa_date));
+  return onSite.map((row) => {
     const logs = row.site_logs.map((log) => ({
       visitedOn: log.visited_on,
       createdAt: log.created_at,

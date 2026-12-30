@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SITE_STAGES } from "@/lib/domain/site-stage";
 import { mofCostSchema, mofFormSchema, mofLineSchema } from "../schemas";
+import { splitCustomer } from "./customer-text";
 
 const form = mofFormSchema.shape;
 const line = mofLineSchema.in.shape;
@@ -20,8 +21,7 @@ export const EDITABLE = {
   "Invoice (RM)": "total",
   "Invoice no.": "invoiceNo",
   "Invoice date": "invoiceDate",
-  "Customer name": "customerName",
-  "Customer contact": "customerMobile",
+  Customer: "customer",
   Installer: "installerName",
   Retention: "retentionPct",
   "Cost (RM)": "cost",
@@ -53,8 +53,15 @@ export const cellEditsSchema = z
         total: form.contractSum,
         invoiceNo: form.invoiceNo,
         invoiceDate: form.invoiceDate,
-        customerName: form.customerName,
-        customerMobile: form.customerMobile,
+        customer: z
+          .string()
+          .transform(splitCustomer)
+          .pipe(
+            z.object({
+              customerName: form.customerName,
+              customerMobile: form.customerMobile,
+            }),
+          ),
         installerName: form.installerName,
         retentionPct: form.retentionPct,
         cost: mofCostSchema.shape.cost,
@@ -69,7 +76,7 @@ export const cellEditsSchema = z
   .max(500);
 export type CellEdits = z.infer<typeof cellEditsSchema>;
 
-const COLUMN: Record<EditableField, string> = {
+const COLUMN: Record<Exclude<EditableField, "customer">, string> = {
   mofNo: "mof_no",
   received: "received",
   siteStage: "site_stage",
@@ -83,8 +90,6 @@ const COLUMN: Record<EditableField, string> = {
   total: "total",
   invoiceNo: "invoice_no",
   invoiceDate: "invoice_date",
-  customerName: "customer_name",
-  customerMobile: "customer_mobile",
   installerName: "installer_name",
   retentionPct: "retention_pct",
   cost: "cost",
@@ -95,11 +100,15 @@ const COLUMN: Record<EditableField, string> = {
 
 /** The edits under the database's column names, keeping only the cells that were sent. */
 export const toCellRows = (edits: CellEdits) =>
-  edits.map(({ id, ...cells }) => ({
+  edits.map(({ id, customer, ...cells }) => ({
     id,
+    ...(customer && {
+      customer_name: customer.customerName,
+      customer_mobile: customer.customerMobile,
+    }),
     ...Object.fromEntries(
       Object.entries(cells)
         .filter(([, value]) => value !== undefined)
-        .map(([field, value]) => [COLUMN[field as EditableField], value]),
+        .map(([field, value]) => [COLUMN[field as keyof typeof COLUMN], value]),
     ),
   }));

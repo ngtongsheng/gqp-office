@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   inSiteJobFilter,
+  isOnSiteOrder,
   latestInstalled,
   needsFirstVisit,
   nextOnSite,
@@ -120,5 +121,12 @@ describe("nextOnSite", () => {
 
   it("is null when nothing is coming", () => {
     expect(nextOnSite([], "2026-11-15")).toBeNull();
+  });
+});
+
+describe("isOnSiteOrder", () => {
+  it("starts Site work with orders dated 2027", () => {
+    expect(isOnSiteOrder("2026-12-31")).toBe(false);
+    expect(isOnSiteOrder("2027-01-01")).toBe(true);
   });
 });
