@@ -13,10 +13,16 @@ import {
 import type { Profile } from "@/lib/auth/current-profile";
 import {
   canEditRegister,
+  canEditSite,
   canEnterPayments,
   canKeyInMof,
 } from "@/lib/auth/job-role";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
+import {
+  SITE_STAGE_LABEL,
+  SITE_STAGES,
+  siteStagePercent,
+} from "@/lib/domain/site-stage";
 import { formatMonth } from "@/lib/format/date";
 import { formatQuantity } from "@/lib/format/quantity";
 import { importMofs, previewMofImport } from "../import-actions";
@@ -63,10 +69,17 @@ export async function FullRegisterView({
       options.map(({ label }) => ({ value: label, label }));
     return (
       <SpreadsheetEditor
-        {...sheetRows(columns, rows, canEnterPayments(me.jobRole))}
+        {...sheetRows(columns, rows, {
+          entersPayments: canEnterPayments(me.jobRole),
+          setsProgress: canEditSite(me.jobRole),
+        })}
         choices={{
           salespersonId: people,
           scope: scopes,
+          siteStage: SITE_STAGES.map((stage) => ({
+            value: stage,
+            label: `${siteStagePercent(stage)}% · ${SITE_STAGE_LABEL[stage]}`,
+          })),
         }}
         adding={
           canEditRegister(me.jobRole)

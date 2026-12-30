@@ -54,6 +54,7 @@ export function SpreadsheetEditor({
   choices: {
     salespersonId: Option[];
     scope: Option[];
+    siteStage: Option[];
   };
   /** Null for someone who may change MOFs but not add them here. */
   adding: {
@@ -215,7 +216,9 @@ export function SpreadsheetEditor({
                           options={
                             field === "stage"
                               ? row.stages
-                              : field === "salespersonId" || field === "scope"
+                              : field === "salespersonId" ||
+                                  field === "scope" ||
+                                  field === "siteStage"
                                 ? choices[field]
                                 : undefined
                           }

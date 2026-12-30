@@ -10,6 +10,7 @@ import { cellText, type FullColumn } from "./full-register";
 const saved = (row: SummaryRow): Record<EditableField, unknown> => ({
   mofNo: row.mofNo,
   received: row.received,
+  siteStage: row.siteStage,
   qty: row.onlyLineQty,
   unijoyM2: row.unijoyM2,
   loaDate: row.loaDate,
@@ -43,15 +44,19 @@ const shown = ({ kind, value }: FullColumn, row: SummaryRow) => {
 export function sheetRows(
   columns: readonly FullColumn[],
   rows: readonly SummaryRow[],
-  entersPayments: boolean,
+  /** What this person may type beyond the MOF's own details. */
+  may: { entersPayments: boolean; setsProgress: boolean },
 ) {
+  const refused = [
+    ...(may.entersPayments ? [] : ["received"]),
+    ...(may.setsProgress ? [] : ["siteStage"]),
+  ];
   return {
     columns: columns.map(({ label }) => ({
       label,
-      field:
-        !entersPayments && editableField(label) === "received"
-          ? null
-          : editableField(label),
+      field: refused.includes(editableField(label) ?? "")
+        ? null
+        : editableField(label),
     })),
     rows: rows.map((row) => {
       const values = saved(row);

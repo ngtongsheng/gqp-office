@@ -92,6 +92,23 @@ describe("save_mof_cells", () => {
     expect(rows).toEqual([{ supplier: "Unijoy", area: 90 }]);
   });
 
+  it("moves the progress for the MD, not for HR & Accounts", async () => {
+    await t.actAs("accounts");
+    await expect(save({ site_stage: "delivered" })).rejects.toThrow(
+      "site stage",
+    );
+
+    await t.actAs("md");
+    await save({ site_stage: "delivered" });
+
+    await t.actAs(null);
+    const { rows } = await t.db.query(
+      "select site_stage from public.mofs where id = $1",
+      [id],
+    );
+    expect(rows).toEqual([{ site_stage: "delivered" }]);
+  });
+
   it("refuses a salesperson", async () => {
     await t.actAs("sales");
     await expect(save({ customer_name: "Me" })).rejects.toThrow();

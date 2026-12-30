@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { DO_PRODUCTS } from "@/lib/domain/delivery-order";
-import { deliveryStatus, JOB_STATUSES } from "@/lib/domain/delivery-status";
+import {
+  deliveryStatus,
+  JOB_STATUSES,
+  pastOrderDelivered,
+} from "@/lib/domain/delivery-status";
 import {
   isFinalStage,
   MOF_STAGES,
@@ -212,6 +216,18 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
       unit: line.unit,
       areaM2: line.area_m2,
     }));
+    const delivered = pastOrderDelivered(
+      {
+        mofDate: row.loa_date,
+        deliveryDate: row.delivery_date,
+        deliveryOrders: row.delivery_orders.length,
+      },
+      todayMyt(),
+    );
+    const siteStage =
+      delivered && ["start", "ongoing", "shipment"].includes(row.site_stage)
+        ? "delivered"
+        : row.site_stage;
     return {
       id: row.id,
       mofNo: row.mof_no,
@@ -239,13 +255,15 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
         ),
       ].join(", "),
       poTracked: hasLiveSupplierPo(row.supplier_pos),
-      siteStage: row.site_stage,
-      delivery: deliveryStatus(
-        row.delivery_orders.map((order) => ({
-          status: order.jobs.status,
-          isFinal: order.is_final,
-        })),
-      ).label,
+      siteStage,
+      delivery: delivered
+        ? "Delivered"
+        : deliveryStatus(
+            row.delivery_orders.map((order) => ({
+              status: order.jobs.status,
+              isFinal: order.is_final,
+            })),
+          ).label,
       ticks: [
         row.approvals_in_writing,
         row.artwork_signed_off,
@@ -274,7 +292,7 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
             .map((po) => SUPPLIER_PO_STATUS_LABEL[po.status]),
         ),
       ].join(", "),
-      progress: siteStagePercent(row.site_stage),
+      progress: siteStagePercent(siteStage),
       installer: row.installer_name,
       invoice,
       received,

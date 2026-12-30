@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SITE_STAGES } from "@/lib/domain/site-stage";
 import { mofCostSchema, mofFormSchema, mofLineSchema } from "../schemas";
 
 const form = mofFormSchema.shape;
@@ -6,6 +7,7 @@ const line = mofLineSchema.in.shape;
 
 /** The columns that can be typed into, by the label they carry in the Full register. */
 export const EDITABLE = {
+  Progress: "siteStage",
   "Unijoy m²": "unijoyM2",
   "MOF no.": "mofNo",
   "Received (RM)": "received",
@@ -40,6 +42,7 @@ export const cellEditsSchema = z
         id: z.uuid(),
         mofNo: form.mofNo,
         received: mofCostSchema.shape.cost,
+        siteStage: z.enum(SITE_STAGES),
         unijoyM2: mofCostSchema.shape.cost,
         qty: line.qty,
         loaDate: form.loaDate,
@@ -69,6 +72,7 @@ export type CellEdits = z.infer<typeof cellEditsSchema>;
 const COLUMN: Record<EditableField, string> = {
   mofNo: "mof_no",
   received: "received",
+  siteStage: "site_stage",
   unijoyM2: "unijoy_m2",
   qty: "qty",
   loaDate: "loa_date",

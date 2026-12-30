@@ -2,6 +2,7 @@ import { z } from "zod";
 import { CommissionMode } from "@/lib/auth/job-role";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import {
+  COMMISSION_FROM,
   type CommissionPerson,
   calculateCommission,
   type MarginTier,
@@ -104,6 +105,7 @@ export async function loadCommissionLines(
       "id, mof_no, company_name, project_name, loa_date, invoice_date, contract_sum, vo_amount, commission_type, salesperson_id, second_salesperson_id, payments(amount, received_on), commission_payouts(id, profile_id, amount, paid_on, note), commission_appeals(profile_id, status)",
     )
     .neq("stage", "cancelled")
+    .gte("loa_date", COMMISSION_FROM)
     .order("loa_date", { ascending: false })
     .order("mof_no", { ascending: false });
   const [mofsResult, basisResult, team, settings] = await Promise.all([
