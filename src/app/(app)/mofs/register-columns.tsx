@@ -89,45 +89,41 @@ export function registerColumns({
     },
     {
       key: "invoice",
-      header: "Invoice",
+      header: seesPayments ? "Invoice / received" : "Invoice",
       className: AMOUNTS,
-      numeric: true,
-      cell: (row) => formatRm(row.invoice),
+      cell: (row) => (
+        <div className="flex min-w-28 flex-col items-start gap-0.5">
+          <span className="font-mono font-medium whitespace-nowrap">
+            {formatRm(row.invoice)}
+          </span>
+          {seesPayments && (
+            <>
+              <span>{row.receivedPct ?? 0}%</span>
+              <span className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <span
+                  className="block h-full bg-primary"
+                  style={{ width: `${Math.min(100, row.receivedPct ?? 0)}%` }}
+                />
+              </span>
+              <span className="text-muted-foreground">
+                Received {formatRm(row.received)}
+              </span>
+              {row.balance > 0 && (
+                <span className="font-medium text-bad">
+                  Outstanding {formatRm(row.balance)}
+                </span>
+              )}
+              {row.daysOutstanding !== null && (
+                <StatusBadge tone={ageingTone(row.daysOutstanding)}>
+                  {row.daysOutstanding} days
+                </StatusBadge>
+              )}
+              {paymentsButton(row)}
+            </>
+          )}
+        </div>
+      ),
     },
-    ...(seesPayments
-      ? [
-          {
-            key: "received",
-            header: "Received",
-            className: AMOUNTS,
-            cell: (row: SummaryRow) => (
-              <div className="flex min-w-28 flex-col items-start gap-0.5">
-                <span>{row.receivedPct ?? 0}%</span>
-                <span className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <span
-                    className="block h-full bg-primary"
-                    style={{ width: `${Math.min(100, row.receivedPct ?? 0)}%` }}
-                  />
-                </span>
-                <span className="text-muted-foreground">
-                  Received {formatRm(row.received)}
-                </span>
-                {row.balance > 0 && (
-                  <span className="font-medium text-bad">
-                    Outstanding {formatRm(row.balance)}
-                  </span>
-                )}
-                {row.daysOutstanding !== null && (
-                  <StatusBadge tone={ageingTone(row.daysOutstanding)}>
-                    {row.daysOutstanding} days
-                  </StatusBadge>
-                )}
-                {paymentsButton(row)}
-              </div>
-            ),
-          },
-        ]
-      : []),
     ...(seesCost
       ? [
           {
@@ -179,15 +175,6 @@ export function registerColumns({
               {row.latestUpdate}
             </span>
           )}
-        </div>
-      ),
-    },
-    {
-      key: "site",
-      header: "Site",
-      className: CELL,
-      cell: (row) => (
-        <div className="flex flex-col">
           <span>
             {siteStagePercent(row.siteStage)}% ·{" "}
             {SITE_STAGE_LABEL[row.siteStage]}
