@@ -4,6 +4,9 @@ import { formatRm, fromCents, toCents } from "@/lib/format/money";
 import { summariseCollection } from "./collection";
 import type { CommissionSettings } from "./commission-settings";
 
+/** Commission on orders dated before this is settled outside the app. */
+export const COMMISSION_FROM = "2027-01-01";
+
 export type CommissionType = "own" | "pass_down" | "company";
 
 const TYPE_LABEL: Record<CommissionType, string> = {

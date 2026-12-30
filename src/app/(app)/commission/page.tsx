@@ -84,8 +84,8 @@ export default async function CommissionPage({
         title={seesEveryone ? "Commission" : "My commission"}
         description={
           seesEveryone
-            ? "What each person has earned on money received, and what is left to pay out."
-            : "Your commission on the orders registered under your name."
+            ? "What each person has earned on money received, and what is left to pay out. Orders dated from 1 Jan 2027."
+            : "Your commission on the orders registered under your name, dated from 1 Jan 2027."
         }
         actions={
           canSetRules ? (

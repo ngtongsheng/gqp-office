@@ -107,3 +107,26 @@ export function missingDeliveryChecks(mof: {
   if (!mof.paymentChecked) missing.push("payment status not checked");
   return missing;
 }
+
+/** Delivery orders start with MOFs dated from this day. */
+const DELIVERY_ORDERS_FROM = "2027-01-01";
+
+/**
+ * A past order keyed for the record has no delivery order to mark it delivered, so its
+ * delivery date does that once the day has come.
+ */
+export function pastOrderDelivered(
+  order: {
+    mofDate: string;
+    deliveryDate: string | null;
+    deliveryOrders: number;
+  },
+  today: string,
+): boolean {
+  return (
+    order.mofDate < DELIVERY_ORDERS_FROM &&
+    order.deliveryOrders === 0 &&
+    order.deliveryDate !== null &&
+    order.deliveryDate <= today
+  );
+}

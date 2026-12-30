@@ -3,10 +3,12 @@ import type { EditableField } from "./cell-edits";
 export type NewField = EditableField;
 
 /** A typed new row; what is left empty is not sent. */
-export type NewRow = Partial<Record<Exclude<NewField, "qty">, string>>;
+export type NewRow = Partial<
+  Record<Exclude<NewField, "qty" | "siteStage">, string>
+>;
 
 /** The paste import's column for each typed cell, so a new row is checked like a pasted one. */
-const HEADERS: Record<Exclude<NewField, "qty">, string> = {
+const HEADERS: Record<Exclude<NewField, "qty" | "siteStage">, string> = {
   mofNo: "MOF no",
   loaDate: "MOF Date",
   salespersonId: "Salesperson",

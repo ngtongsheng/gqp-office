@@ -39,12 +39,17 @@ function fakeSupabase(
   invoiceDate = "2026-10-05",
 ) {
   const tables: string[] = [];
+  const from: unknown[] = [];
   const client = {
     from: vi.fn((table: string) => {
       tables.push(table);
       const query: Record<string, unknown> = {};
       query.select = () => query;
       query.neq = () => query;
+      query.gte = (...filter: unknown[]) => {
+        from.push(filter);
+        return query;
+      };
       // Two orderings, as the loader asks; the last one resolves.
       let orders = 0;
       query.order = () => {
@@ -78,7 +83,7 @@ function fakeSupabase(
   vi.mocked(createClient).mockResolvedValue(
     client as unknown as Awaited<ReturnType<typeof createClient>>,
   );
-  return { client, tables };
+  return { client, tables, from };
 }
 
 beforeEach(() => {
@@ -99,6 +104,14 @@ describe("loadCommissionLines", () => {
     const lines = await loadCommissionLines();
 
     expect(lines.map((line) => line.mofId)).toEqual(["a"]);
+  });
+
+  it("starts with orders dated from 2027", async () => {
+    const { from } = fakeSupabase();
+
+    await loadCommissionLines();
+
+    expect(from).toEqual([["loa_date", "2027-01-01"]]);
   });
 
   it("works out the commission from the tier alone, never reading costs", async () => {
