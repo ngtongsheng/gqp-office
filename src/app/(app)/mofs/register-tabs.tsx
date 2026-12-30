@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 const TABS = [
   { key: "list", label: "MOFs", href: "/mofs" },
   { key: "full", label: "Full register", href: "/mofs?tab=full" },
+  { key: "po", label: "PO tracking", href: "/mofs?tab=po" },
   { key: "summary", label: "Summary", href: "/mofs?tab=summary" },
 ] as const;
 

@@ -36,6 +36,7 @@ import { FullRegisterView } from "./full/full-register-view";
 import { importMofs, previewMofImport } from "./import-actions";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
+import { PoTrackingView } from "./po/po-tracking-view";
 import { registerColumns } from "./register-columns";
 import { RegisterSummary } from "./register-summary";
 import { RegisterTabs } from "./register-tabs";
@@ -93,6 +94,18 @@ export default async function MofRegisterPage({
           actions={<RegisterTabs active="full" summary={canReview} />}
         />
         <FullRegisterView me={me} params={params} />
+      </div>
+    );
+  }
+  if (!ownOnly && params.tab === "po") {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title="MOF register"
+          description="Every supplier PO, from ordering to arrival."
+          actions={<RegisterTabs active="po" summary={canReview} />}
+        />
+        <PoTrackingView />
       </div>
     );
   }
