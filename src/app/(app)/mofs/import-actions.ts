@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import type { Profile } from "@/lib/auth/current-profile";
-import { canEditRegister } from "@/lib/auth/job-role";
+import { canEditRegister, canEnterPayments } from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
@@ -33,7 +33,7 @@ function specFor(
   seesCost: boolean,
 ): PasteImportSpec<MofImportContext, MofKey, MofImportRow> {
   // Cost is for managers only; for anyone else a Cost column is not imported.
-  const fields = mofImportFields(seesCost);
+  const fields = mofImportFields(seesCost, canEnterPayments(me.jobRole));
   return {
     kind: "mofs",
     allowed: canEditRegister(me.jobRole),

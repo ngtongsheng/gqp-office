@@ -7,6 +7,14 @@ import { type EditableField, editableField } from "./cell-edits";
 import { cellText, type FullColumn } from "./full-register";
 
 const saved = (row: SummaryRow): Record<EditableField, unknown> => ({
+  loaDate: row.loaDate,
+  salespersonId: row.salespersonId,
+  companyName: row.companyName,
+  projectName: row.projectName,
+  scope: row.scope,
+  total: row.invoice,
+  invoiceNo: row.invoiceNo,
+  invoiceDate: row.invoiceDate,
   customerContact: row.customerContact,
   accountsContact: row.accountsContact,
   installerName: row.installer,

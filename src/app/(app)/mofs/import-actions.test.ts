@@ -184,7 +184,7 @@ describe("importMofs", () => {
     ]);
   });
 
-  it("flags rows of one MOF that disagree, and a new MOF with no product", async () => {
+  it("flags rows of one MOF that disagree, and takes a new MOF with no product", async () => {
     const imports = fakeSupabase();
     const result = await previewMofImport(
       request(
@@ -198,9 +198,28 @@ describe("importMofs", () => {
     );
     expect(result.preview?.rows.map((row) => row.errors)).toEqual([
       ['"Contract sum" differs between rows of the same MOF.'],
-      ["Add at least one product line."],
+      [],
     ]);
     expect(imports).toEqual([]);
+  });
+
+  it("records what was already received, but never more than the invoice", async () => {
+    const imports = fakeSupabase();
+    const paste = (received: string) =>
+      request(
+        tsv(
+          [...head, "Contract sum", "Received (RM)"],
+          ["MOF-400", "5/3/2026", "Mei", "Acme", "Lobby", "1000", received],
+        ),
+      );
+
+    const tooMuch = await previewMofImport(paste("1001"));
+    expect(tooMuch.preview?.rows[0].errors).toEqual([
+      "Received is more than the invoice amount.",
+    ]);
+
+    await importMofs(paste("400"));
+    expect(imports[0].rows).toMatchObject([{ received: 400, lines: [] }]);
   });
 
   it("updates a saved MOF with only the pasted columns, lines and VO untouched", async () => {

@@ -11,17 +11,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Profile } from "@/lib/auth/current-profile";
-import { canEditRegister, canKeyInMof } from "@/lib/auth/job-role";
+import {
+  canEditRegister,
+  canEnterPayments,
+  canKeyInMof,
+} from "@/lib/auth/job-role";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { formatMonth } from "@/lib/format/date";
 import { formatQuantity } from "@/lib/format/quantity";
 import { importMofs, previewMofImport } from "../import-actions";
 import { mofImportFields } from "../mof-import";
-import { MofStage, MofStageLabel } from "../schemas";
+import { JobScope, JobScopeLabel, MofStage, MofStageLabel } from "../schemas";
 import { CopyListButton } from "./copy-list-button";
 import { cellText, fullTotals } from "./full-register";
 import { FullRegisterTable } from "./full-register-table";
 import { loadFullRegister } from "./load-full-register";
+import { newRowFields } from "./new-rows";
 import { sheetRows } from "./sheet-rows";
 import { SpreadsheetEditor } from "./spreadsheet-editor";
 
@@ -46,9 +51,37 @@ export async function FullRegisterView({
     ...(filters.person && { person: filters.person }),
   });
   if (canKeyInMof(me.jobRole) && params.edit === "1") {
+    const people = team.map((member) => ({
+      value: member.id,
+      label: member.name,
+    }));
+    const scopes = JobScope.options.map((scope) => ({
+      value: scope,
+      label: JobScopeLabel[scope],
+    }));
+    const byName = (options: { label: string }[]) =>
+      options.map(({ label }) => ({ value: label, label }));
     return (
       <SpreadsheetEditor
         {...sheetRows(columns, rows)}
+        choices={{ salespersonId: people, scope: scopes }}
+        adding={
+          canEditRegister(me.jobRole)
+            ? {
+                fields: newRowFields(canEnterPayments(me.jobRole)),
+                // A new row is read like a pasted one, which names things in words.
+                choices: {
+                  salespersonId: byName(people),
+                  scope: byName(scopes),
+                  stage: byName(
+                    MofStage.options.map((stage) => ({
+                      label: MofStageLabel[stage],
+                    })),
+                  ),
+                },
+              }
+            : null
+        }
         doneHref={`/mofs?${query}`}
       />
     );
@@ -142,6 +175,7 @@ export async function FullRegisterView({
                 label: "MOFs",
                 columns: mofImportFields(
                   columns.some((column) => column.label === "Cost (RM)"),
+                  canEnterPayments(me.jobRole),
                 ).map((field) => field.label),
               },
             ]}

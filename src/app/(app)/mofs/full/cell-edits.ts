@@ -5,6 +5,14 @@ const form = mofFormSchema.shape;
 
 /** The columns that can be typed into, by the label they carry in the Full register. */
 export const EDITABLE = {
+  "LOA date": "loaDate",
+  Salesperson: "salespersonId",
+  Company: "companyName",
+  Project: "projectName",
+  "Job scope": "scope",
+  "Invoice (RM)": "total",
+  "Invoice no.": "invoiceNo",
+  "Invoice date": "invoiceDate",
   "Customer contact": "customerContact",
   "Invoice email to": "accountsContact",
   Installer: "installerName",
@@ -25,6 +33,14 @@ export const cellEditsSchema = z
     z
       .object({
         id: z.uuid(),
+        loaDate: form.loaDate,
+        salespersonId: form.salespersonId,
+        companyName: form.companyName,
+        projectName: form.projectName,
+        scope: form.scope,
+        total: form.contractSum,
+        invoiceNo: form.invoiceNo,
+        invoiceDate: form.invoiceDate,
         customerContact: form.customerContact,
         accountsContact: form.accountsContact,
         installerName: form.installerName,
@@ -42,6 +58,14 @@ export const cellEditsSchema = z
 export type CellEdits = z.infer<typeof cellEditsSchema>;
 
 const COLUMN: Record<EditableField, string> = {
+  loaDate: "loa_date",
+  salespersonId: "salesperson_id",
+  companyName: "company_name",
+  projectName: "project_name",
+  scope: "scope",
+  total: "total",
+  invoiceNo: "invoice_no",
+  invoiceDate: "invoice_date",
   customerContact: "customer_contact",
   accountsContact: "accounts_contact",
   installerName: "installer_name",

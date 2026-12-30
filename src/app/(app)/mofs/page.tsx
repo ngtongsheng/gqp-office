@@ -165,9 +165,10 @@ export default async function MofRegisterPage({
                   {
                     value: "mofs",
                     label: "MOFs",
-                    columns: mofImportFields(seesCost).map(
-                      (field) => field.label,
-                    ),
+                    columns: mofImportFields(
+                      seesCost,
+                      canEnterPayments(me.jobRole),
+                    ).map((field) => field.label),
                   },
                 ]}
                 preview={previewMofImport}

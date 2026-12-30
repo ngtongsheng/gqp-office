@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { TeamMember } from "@/lib/auth/team-directory";
+import { orderTotal } from "@/lib/domain/mof-totals";
 import {
   buildImportPlan,
   type DuplicateChoice,
@@ -68,13 +69,18 @@ const allFields = [
   {
     key: "contractSum",
     label: "Contract sum",
-    aliases: ["Contract", "Contract value"],
+    aliases: ["Contract", "Contract value", "Invoice (RM)", "Invoice amount"],
     required: true,
   },
   {
     key: "secondSalesperson",
     label: "Second salesperson",
     aliases: ["Salesperson 2", "Support"],
+  },
+  {
+    key: "received",
+    label: "Received (RM)",
+    aliases: ["Received", "Paid", "Amount received"],
   },
   { key: "voAmount", label: "VO", aliases: ["VO amount", "Variation order"] },
   { key: "scope", label: "Scope" },
@@ -129,9 +135,19 @@ const LINE_KEYS = [
   "productCode",
 ] as const satisfies readonly MofKey[];
 
-/** Cost is for managers only, so for everyone else a "Cost" column is simply not imported. */
-export function mofImportFields(seesCost: boolean): ImportField<MofKey>[] {
-  return allFields.filter((field) => seesCost || field.key !== "cost");
+/**
+ * Cost is for managers only and money received for the MD and HR & Accounts; for everyone else
+ * those columns are simply not imported.
+ */
+export function mofImportFields(
+  seesCost: boolean,
+  entersPayments: boolean,
+): ImportField<MofKey>[] {
+  return allFields.filter(
+    (field) =>
+      (seesCost || field.key !== "cost") &&
+      (entersPayments || field.key !== "received"),
+  );
 }
 
 // Joins the cells of one MOF's rows; cannot be typed in a sheet.
@@ -312,19 +328,37 @@ function mofImportSchema(
           deliveryDate: sheetDate(cells.deliveryDate),
           stage,
           latestUpdate: cells.latestUpdate,
-          lines: !linesPasted && saved ? [UNCHANGED_LINE] : pastedLines,
+          // A past order may be brought in without its products.
+          lines: pastedLines.length > 0 ? pastedLines : [UNCHANGED_LINE],
         },
+        withoutLines: !saved && pastedLines.length === 0,
         cost: seesCost ? cells.cost : "",
+        received: labelOf.has("received") ? cells.received : "",
       };
     })
     .pipe(
       z.object({
         form: mofFormSchema,
+        withoutLines: z.boolean(),
+        received: z.union([
+          z.literal("").transform(() => null),
+          mofCostSchema.shape.cost,
+        ]),
         cost: z.union([
           z.literal("").transform(() => null),
           mofCostSchema.shape.cost,
         ]),
       }),
+    )
+    .refine(
+      ({ form, received }) =>
+        received === null ||
+        received <=
+          orderTotal({
+            contractSum: form.contractSum,
+            voAmount: form.voAmount,
+          }),
+      { error: "Received is more than the invoice amount." },
     );
 }
 
@@ -394,8 +428,8 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
 
   for (const { action, row, existingId } of plan.rows) {
     if (!row || (action !== "add" && action !== "update")) continue;
-    const { form, cost } = row;
-    const lines = form.lines.map((line) => ({
+    const { form, cost, received, withoutLines } = row;
+    const lines = (withoutLines ? [] : form.lines).map((line) => ({
       product: line.product,
       product_code: line.productCode,
       stock_type: line.stockType,
@@ -433,6 +467,7 @@ export function mofImportPayload(plan: MofImportPlan): Payload[] {
         ...all,
         lines,
         ...(cost === null ? {} : { cost }),
+        ...(received ? { received } : {}),
       });
       continue;
     }

@@ -49,6 +49,18 @@ describe("save_mof_cells", () => {
     });
   });
 
+  it("changes the invoice amount and records it", async () => {
+    await t.actAs("md");
+    await save({ total: 250 });
+
+    await t.actAs(null);
+    const { rows } = await t.db.query(
+      "select contract_sum::float8 as total from public.mofs where id = $1",
+      [id],
+    );
+    expect(rows[0]).toEqual({ total: 250 });
+  });
+
   it("refuses a salesperson", async () => {
     await t.actAs("sales");
     await expect(save({ customer_contact: "Me" })).rejects.toThrow();

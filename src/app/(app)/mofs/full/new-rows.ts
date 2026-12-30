@@ -1,0 +1,47 @@
+import type { EditableField } from "./cell-edits";
+
+export type NewField = EditableField | "mofNo" | "received";
+
+/** A typed new row; what is left empty is not sent. */
+export type NewRow = Partial<Record<NewField, string>>;
+
+/** The paste import's column for each typed cell, so a new row is checked like a pasted one. */
+const HEADERS: Record<NewField, string> = {
+  mofNo: "MOF no",
+  loaDate: "MOF Date",
+  salespersonId: "Salesperson",
+  companyName: "Company",
+  projectName: "Project",
+  scope: "Scope",
+  total: "Contract sum",
+  received: "Received (RM)",
+  invoiceNo: "Invoice no",
+  invoiceDate: "Invoice date",
+  customerContact: "Customer contact",
+  accountsContact: "Invoice email to",
+  installerName: "Installer",
+  retentionPct: "Retention %",
+  cost: "Cost",
+  deliveryDate: "Delivery date",
+  stage: "Stage",
+  latestUpdate: "Latest update",
+};
+
+export const newRowFields = (entersPayments: boolean) =>
+  (Object.keys(HEADERS) as NewField[]).filter(
+    (field) => entersPayments || field !== "received",
+  );
+
+/** Tab-separated text with a heading row, as if copied from a sheet. */
+export function newRowsText(rows: readonly NewRow[]): string {
+  const fields = newRowFields(true).filter((field) =>
+    rows.some((row) => row[field]?.trim()),
+  );
+  const cell = (value = "") => value.replace(/[\t\r\n"]+/g, " ").trim();
+  return [
+    fields.map((field) => HEADERS[field]),
+    ...rows.map((row) => fields.map((field) => cell(row[field]))),
+  ]
+    .map((line) => line.join("\t"))
+    .join("\n");
+}

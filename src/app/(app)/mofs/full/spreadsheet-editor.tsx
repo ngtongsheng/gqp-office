@@ -1,8 +1,9 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,9 +16,14 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import type { EditableField } from "./cell-edits";
+import type { NewField, NewRow } from "./new-rows";
 import { saveMofCells } from "./save-cells";
+import { saveNewRows } from "./save-new-rows";
+import { SheetCell } from "./sheet-cell";
 
 export type SheetColumn = { label: string; field: EditableField | null };
+
+type Option = { value: string; label: string };
 
 export type SheetRow = {
   id: string;
@@ -25,54 +31,40 @@ export type SheetRow = {
   shown: string[];
   /** The saved value of each column that can. */
   values: Partial<Record<EditableField, string>>;
-  stages: { value: string; label: string }[];
+  stages: Option[];
 };
 
 type Edits = Record<string, Partial<Record<EditableField, string>>>;
-
-const INPUT: Partial<Record<EditableField, string>> = {
-  deliveryDate: "date",
-  cost: "number",
-  retentionPct: "number",
-};
-
-const cellClass =
-  "h-8 w-full min-w-28 bg-transparent px-2 text-xs outline-none focus:bg-card focus:ring-2 focus:ring-ring";
-
-/** Enter and the up and down arrows move to the same column of the next row, as in Excel. */
-function moveRow(event: KeyboardEvent<HTMLElement>) {
-  const step =
-    event.key === "ArrowUp"
-      ? -1
-      : ["ArrowDown", "Enter"].includes(event.key)
-        ? 1
-        : 0;
-  if (!step) return;
-  event.preventDefault();
-  const { field, row } = event.currentTarget.dataset;
-  document
-    .querySelector<HTMLElement>(
-      `[data-field="${field}"][data-row="${Number(row) + step}"]`,
-    )
-    ?.focus();
-}
 
 export function SpreadsheetEditor({
   columns,
   rows,
   doneHref,
+  choices,
+  adding,
 }: {
   columns: SheetColumn[];
   rows: SheetRow[];
   doneHref: string;
+  /** The drop-down lists of the saved rows. */
+  choices: { salespersonId: Option[]; scope: Option[] };
+  /** Null for someone who may change MOFs but not add them here. */
+  adding: {
+    fields: NewField[];
+    choices: Partial<Record<NewField, Option[]>>;
+  } | null;
 }) {
   const [edits, setEdits] = useState<Edits>({});
+  const [added, setAdded] = useState<NewRow[]>([]);
   const [saving, startSaving] = useTransition();
   const router = useRouter();
-  const changed = Object.values(edits).reduce(
-    (total, cells) => total + Object.keys(cells).length,
-    0,
-  );
+  const newRows = added.filter((row) => Object.values(row).some(Boolean));
+  const changed =
+    newRows.length +
+    Object.values(edits).reduce(
+      (total, cells) => total + Object.keys(cells).length,
+      0,
+    );
 
   useEffect(() => {
     if (!changed) return;
@@ -91,19 +83,36 @@ export function SpreadsheetEditor({
     });
   }
 
+  function typeNew(index: number, field: NewField, value: string) {
+    setAdded((current) =>
+      current.map((row, i) => (i === index ? { ...row, [field]: value } : row)),
+    );
+  }
+
   function save() {
     startSaving(async () => {
-      const result = await saveMofCells(
-        Object.entries(edits).map(([id, cells]) => ({ id, ...cells })),
-      );
-      if (result.error) {
-        toast.error(result.error);
-        return;
+      if (newRows.length > 0) {
+        const { error } = await saveNewRows(newRows);
+        if (error) {
+          toast.error(error);
+          return;
+        }
+        setAdded([]);
+        router.refresh();
       }
-      for (const warning of result.warnings ?? []) toast.warning(warning);
+      if (Object.keys(edits).length > 0) {
+        const result = await saveMofCells(
+          Object.entries(edits).map(([id, cells]) => ({ id, ...cells })),
+        );
+        if (result.error) {
+          toast.error(result.error);
+          return;
+        }
+        for (const warning of result.warnings ?? []) toast.warning(warning);
+        setEdits({});
+        router.refresh();
+      }
       toast.success("Saved.");
-      setEdits({});
-      router.refresh();
     });
   }
 
@@ -113,6 +122,16 @@ export function SpreadsheetEditor({
         <p className="mr-auto text-sm text-muted-foreground">
           Type in the white cells. Enter or the arrow keys move down and up.
         </p>
+        {adding && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setAdded((current) => [...current, {}])}
+          >
+            <Plus aria-hidden data-icon="inline-start" />
+            Add row
+          </Button>
+        )}
         <Button type="button" onClick={save} disabled={!changed || saving}>
           {saving ? "Saving…" : `Save changes (${changed})`}
         </Button>
@@ -142,13 +161,6 @@ export function SpreadsheetEditor({
               <TableRow key={row.id} className="hover:bg-transparent">
                 {columns.map(({ label, field }, index) => {
                   const typed = field ? edits[row.id]?.[field] : undefined;
-                  const value =
-                    typed ?? (field ? (row.values[field] ?? "") : "");
-                  const shared = {
-                    "aria-label": `${label}, ${row.shown[0]}`,
-                    "data-field": field ?? undefined,
-                    "data-row": rowIndex,
-                  };
                   return (
                     <TableCell
                       key={label}
@@ -162,32 +174,58 @@ export function SpreadsheetEditor({
                     >
                       {field === null ? (
                         row.shown[index]
-                      ) : field === "stage" ? (
-                        <select
-                          {...shared}
-                          className={cellClass}
-                          value={value}
-                          disabled={row.stages.length < 2}
-                          onChange={(e) => type(row, field, e.target.value)}
-                        >
-                          {row.stages.map((stage) => (
-                            <option key={stage.value} value={stage.value}>
-                              {stage.label}
-                            </option>
-                          ))}
-                        </select>
                       ) : (
-                        <input
-                          {...shared}
-                          type={INPUT[field] ?? "text"}
-                          step="any"
-                          className={cn(
-                            cellClass,
-                            field === "latestUpdate" && "min-w-64",
-                          )}
-                          value={value}
-                          onChange={(e) => type(row, field, e.target.value)}
-                          onKeyDown={moveRow}
+                        <SheetCell
+                          field={field}
+                          label={`${label}, ${row.shown[0]}`}
+                          rowIndex={rowIndex}
+                          value={typed ?? row.values[field] ?? ""}
+                          options={
+                            field === "stage"
+                              ? row.stages
+                              : field === "salespersonId" || field === "scope"
+                                ? choices[field]
+                                : undefined
+                          }
+                          onChange={(value) => type(row, field, value)}
+                        />
+                      )}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+            ))}
+            {added.map((row, addedIndex) => (
+              // New rows are only ever appended, so their position names them.
+              // biome-ignore lint/suspicious/noArrayIndexKey: see above
+              <TableRow key={addedIndex} className="hover:bg-transparent">
+                {columns.map(({ label, field }, index) => {
+                  const newField: NewField | undefined =
+                    index === 0
+                      ? "mofNo"
+                      : label === "Received (RM)"
+                        ? "received"
+                        : (field ?? undefined);
+                  const typeable =
+                    newField && adding?.fields.includes(newField);
+                  return (
+                    <TableCell
+                      key={label}
+                      className={cn(
+                        typeable ? "border-x p-0" : "bg-sunk",
+                        index === 0 && "sticky left-0 z-10 border-r bg-card",
+                      )}
+                    >
+                      {typeable && (
+                        <SheetCell
+                          field={newField}
+                          label={`${label}, new row ${addedIndex + 1}`}
+                          rowIndex={rows.length + addedIndex}
+                          value={row[newField] ?? ""}
+                          options={adding?.choices[newField]}
+                          onChange={(value) =>
+                            typeNew(addedIndex, newField, value)
+                          }
                         />
                       )}
                     </TableCell>
