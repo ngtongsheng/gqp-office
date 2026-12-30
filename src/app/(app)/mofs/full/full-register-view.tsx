@@ -1,4 +1,5 @@
-import { Search } from "lucide-react";
+import { Pencil, Search } from "lucide-react";
+import Link from "next/link";
 import { DownloadCsvButton } from "@/components/app/download-csv-button";
 import { PasteImportDialog } from "@/components/app/paste-import-dialog";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { Profile } from "@/lib/auth/current-profile";
-import { canEditRegister } from "@/lib/auth/job-role";
+import { canEditRegister, canKeyInMof } from "@/lib/auth/job-role";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { formatMonth } from "@/lib/format/date";
 import { formatQuantity } from "@/lib/format/quantity";
@@ -21,6 +22,8 @@ import { CopyListButton } from "./copy-list-button";
 import { cellText, fullTotals } from "./full-register";
 import { FullRegisterTable } from "./full-register-table";
 import { loadFullRegister } from "./load-full-register";
+import { sheetRows } from "./sheet-rows";
+import { SpreadsheetEditor } from "./spreadsheet-editor";
 
 const ALL = "all";
 
@@ -36,6 +39,20 @@ export async function FullRegisterView({
     loadFullRegister(me, params),
     getTeamDirectory(),
   ]);
+  const query = new URLSearchParams({
+    tab: "full",
+    ...(month && { month }),
+    ...(filters.stage && { stage: filters.stage }),
+    ...(filters.person && { person: filters.person }),
+  });
+  if (canKeyInMof(me.jobRole) && params.edit === "1") {
+    return (
+      <SpreadsheetEditor
+        {...sheetRows(columns, rows)}
+        doneHref={`/mofs?${query}`}
+      />
+    );
+  }
   const unijoy =
     fullTotals(columns, rows)[
       columns.findIndex((column) => column.label === "Unijoy m²")
@@ -107,6 +124,14 @@ export async function FullRegisterView({
           </span>{" "}
           · {columns.length} columns · scroll sideways
         </p>
+        {canKeyInMof(me.jobRole) && (
+          <Button asChild>
+            <Link href={`/mofs?${query}&edit=1`}>
+              <Pencil aria-hidden data-icon="inline-start" />
+              Edit like a spreadsheet
+            </Link>
+          </Button>
+        )}
         {canEditRegister(me.jobRole) && (
           <PasteImportDialog
             title="Paste rows from Excel"
