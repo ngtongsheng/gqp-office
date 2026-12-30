@@ -17,25 +17,6 @@ const column = (
   kind: FullColumn["kind"] = "text",
 ): FullColumn => ({ label, value, kind });
 
-const SHORT_MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/** "Dec-26" for any day in December 2026. */
-export const salesMonth = (date: string) =>
-  `${SHORT_MONTHS[Number(date.slice(5, 7)) - 1]}-${date.slice(2, 4)}`;
-
 /**
  * The Full register's columns in order. Money received only for people who can read payments,
  * cost and margin only for people who may see cost.
@@ -50,7 +31,6 @@ export function fullColumns({
   return [
     column("MOF no.", (r) => r.mofNo),
     column("LOA date", (r) => r.loaDate, "date"),
-    column("Sales month", (r) => salesMonth(r.loaDate)),
     column("Salesperson", (r) => r.people),
     column("Company", (r) => r.companyName),
     column("Project", (r) => r.projectName),

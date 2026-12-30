@@ -5,7 +5,6 @@ import {
   fullColumns,
   fullTotals,
   parseFullMonth,
-  salesMonth,
 } from "./full-register";
 
 const row = (overrides: Partial<SummaryRow>) =>
@@ -25,8 +24,8 @@ const labels = (seesCost: boolean, seesPayments: boolean) =>
   fullColumns({ seesCost, seesPayments }).map((c) => c.label);
 
 describe("fullColumns", () => {
-  it("has the reference's 33 columns for someone who sees everything", () => {
-    expect(labels(true, true)).toHaveLength(33);
+  it("has the reference's 32 columns for someone who sees everything", () => {
+    expect(labels(true, true)).toHaveLength(32);
   });
 
   it("hides cost and received money from people who may not see them", () => {
@@ -55,8 +54,7 @@ describe("fullTotals", () => {
 });
 
 describe("cells and filters", () => {
-  it("writes months, dates and percentages as the register does", () => {
-    expect(salesMonth("2026-12-05")).toBe("Dec-26");
+  it("writes dates and percentages as the register does", () => {
     expect(cellText("percent", 5)).toBe("5%");
     expect(cellText("rm", null)).toBe("");
     expect(parseFullMonth("2026-12")).toBe("2026-12");
