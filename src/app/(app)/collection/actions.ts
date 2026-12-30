@@ -115,6 +115,7 @@ export async function recordPayment(
   }
 
   revalidatePath("/collection");
+  revalidatePath("/mofs");
   return { error: null };
 }
 
@@ -144,5 +145,6 @@ export async function removePayment(
   if (data.length === 0) return { error: NOT_FOUND_PAYMENT };
 
   revalidatePath("/collection");
+  revalidatePath("/mofs");
   return { error: null };
 }

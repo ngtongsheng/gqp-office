@@ -1,5 +1,6 @@
 import { Pencil } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { DataTableColumn } from "@/components/app/data-table";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
@@ -8,14 +9,10 @@ import { isFinalStage, MOF_STAGE_TONE } from "@/lib/domain/mof-stages";
 import { SITE_STAGE_LABEL, siteStagePercent } from "@/lib/domain/site-stage";
 import { formatDate } from "@/lib/format/date";
 import { formatRm } from "@/lib/format/money";
-import { percent } from "./register-totals";
-import { MofStageLabel } from "./schemas";
+import { percent } from "./register-cards";
+import { JobScopeLabel, MofStageLabel } from "./schemas";
 import { StageSelect } from "./stage-select";
-import {
-  paymentCheckedText,
-  paymentStatus,
-  type SummaryRow,
-} from "./summary/summary-data";
+import { paymentCheckedText, type SummaryRow } from "./summary/summary-data";
 
 /** Small, wrapping text so the whole line fits a laptop screen. */
 const CELL = "px-2 text-xs whitespace-normal align-top";
@@ -27,31 +24,40 @@ export function registerColumns({
   seesCost,
   seesPayments,
   canEdit,
+  paymentsButton,
 }: {
   seesCost: boolean;
   /** Others get no payments back from the database, which would read as "nothing received". */
   seesPayments: boolean;
   canEdit: boolean;
+  /** Opens the order's invoices and payments. */
+  paymentsButton: (row: SummaryRow) => ReactNode;
 }): DataTableColumn<SummaryRow>[] {
   return [
     {
       key: "mofNo",
-      header: "MOF",
+      header: "MOF no.",
       className: CELL,
       cell: (row) => (
-        <div className="flex flex-col">
-          <Link
-            href={`/mofs/${row.id}`}
-            className="font-mono font-medium hover:underline"
-          >
-            {row.mofNo}
-          </Link>
-          <span className="text-muted-foreground">
-            {formatDate(row.loaDate)}
-          </span>
-          <span>{row.people}</span>
-        </div>
+        <Link
+          href={`/mofs/${row.id}`}
+          className="font-mono font-medium hover:underline"
+        >
+          {row.mofNo}
+        </Link>
       ),
+    },
+    {
+      key: "loaDate",
+      header: "LOA date",
+      className: CELL,
+      cell: (row) => formatDate(row.loaDate),
+    },
+    {
+      key: "people",
+      header: "Salesperson",
+      className: CELL,
+      cell: (row) => row.people,
     },
     {
       key: "project",
@@ -61,34 +67,66 @@ export function registerColumns({
         <div className="flex min-w-32 flex-col">
           <span className="font-medium">{row.companyName}</span>
           <span className="text-muted-foreground">{row.projectName}</span>
-          <span className="mt-1">{row.products || "–"}</span>
         </div>
       ),
     },
     {
-      key: "money",
-      header: seesPayments ? "Invoice / received" : "Invoice",
-      className: AMOUNTS,
-      numeric: true,
+      key: "scope",
+      header: "Scope · product",
+      className: CELL,
       cell: (row) => (
-        <div className="flex flex-col items-end gap-0.5">
-          <span className="font-medium">Invoice {formatRm(row.invoice)}</span>
-          {seesPayments && (
-            <>
-              <span>Received {formatRm(row.received)}</span>
-              <StatusBadge tone={paymentStatus(row).tone}>
-                {paymentStatus(row).label}
-              </StatusBadge>
-              {row.daysOutstanding !== null && (
-                <StatusBadge tone={ageingTone(row.daysOutstanding)}>
-                  {row.daysOutstanding} days
-                </StatusBadge>
-              )}
-            </>
-          )}
+        <div className="flex flex-col">
+          <span>{JobScopeLabel[row.scope]}</span>
+          <span className="text-muted-foreground">{row.products || "–"}</span>
+          <span className="text-muted-foreground">
+            {[row.stock, row.poTracked ? "PO tracked" : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
         </div>
       ),
     },
+    {
+      key: "invoice",
+      header: "Invoice",
+      className: AMOUNTS,
+      numeric: true,
+      cell: (row) => formatRm(row.invoice),
+    },
+    ...(seesPayments
+      ? [
+          {
+            key: "received",
+            header: "Received",
+            className: AMOUNTS,
+            cell: (row: SummaryRow) => (
+              <div className="flex min-w-36 flex-col items-start gap-0.5">
+                <span>{row.receivedPct ?? 0}%</span>
+                <span className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                  <span
+                    className="block h-full bg-primary"
+                    style={{ width: `${Math.min(100, row.receivedPct ?? 0)}%` }}
+                  />
+                </span>
+                <span className="text-muted-foreground">
+                  Received {formatRm(row.received)}
+                </span>
+                {row.balance > 0 && (
+                  <span className="font-medium text-bad">
+                    Outstanding {formatRm(row.balance)}
+                  </span>
+                )}
+                {row.daysOutstanding !== null && (
+                  <StatusBadge tone={ageingTone(row.daysOutstanding)}>
+                    {row.daysOutstanding} days
+                  </StatusBadge>
+                )}
+                {paymentsButton(row)}
+              </div>
+            ),
+          },
+        ]
+      : []),
     ...(seesCost
       ? [
           {
@@ -112,7 +150,7 @@ export function registerColumns({
       : []),
     {
       key: "stage",
-      header: "Stage",
+      header: "Project stage",
       className: CELL,
       cell: (row) => (
         <div className="flex w-36 flex-col gap-1">

@@ -28,7 +28,7 @@ import { todayMyt } from "@/lib/format/date";
 import { fromCents, sumRm, toCents } from "@/lib/format/money";
 import { createClient } from "@/lib/supabase/server";
 import { mofPeople } from "../mof-people";
-import { JobScope, LineUnit, StockType } from "../schemas";
+import { JobScope, LineUnit, StockType, StockTypeLabel } from "../schemas";
 
 const mofRows = z.array(
   z.object({
@@ -93,6 +93,10 @@ export type SummaryRow = {
   scope: z.infer<typeof JobScope>;
   /** The floor types on the MOF, without adhesive or accessories. */
   products: string;
+  /** Where the goods come from, e.g. "Indent". */
+  stock: string;
+  /** A supplier PO is raised and not cancelled. */
+  poTracked: boolean;
   siteStage: SiteStage;
   /** How far the deliveries are, e.g. "Delivery scheduled". */
   delivery: string;
@@ -198,6 +202,12 @@ export async function loadSummary(seesCost: boolean): Promise<SummaryRow[]> {
       accountsContact: row.accounts_contact,
       scope: row.scope,
       products: mainProducts(row.mof_lines),
+      stock: [
+        ...new Set(
+          row.mof_lines.map((line) => StockTypeLabel[line.stock_type]),
+        ),
+      ].join(", "),
+      poTracked: hasLiveSupplierPo(row.supplier_pos),
       siteStage: row.site_stage,
       delivery: deliveryStatus(
         row.delivery_orders.map((order) => ({

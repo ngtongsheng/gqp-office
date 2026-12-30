@@ -1,4 +1,4 @@
-import { FileText, LayoutDashboard, Plus, Search } from "lucide-react";
+import { FileText, LayoutDashboard, Plus, Search, Target } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DataTable } from "@/components/app/data-table";
@@ -14,17 +14,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { canEditRegister, canKeyInMof, isManager } from "@/lib/auth/job-role";
+import {
+  canEditRegister,
+  canEnterPayments,
+  canKeyInMof,
+  isManager,
+} from "@/lib/auth/job-role";
 import { seesMofCost } from "@/lib/auth/page-access";
 import { requirePage } from "@/lib/auth/require-page";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
+import { summariseCollection } from "@/lib/domain/collection";
+import { salesTotals, yearPace } from "@/lib/domain/order-rollup";
 import { todayMyt } from "@/lib/format/date";
-import { loadUnijoyYear } from "../dashboard/unijoy-data";
+import { formatRm, sumRm } from "@/lib/format/money";
+import { loadWorkCalendar } from "@/lib/work-calendar";
+import {
+  loadCollectionOrders,
+  loadPaymentThreshold,
+} from "../collection/collection-data";
+import { PaymentsDialog } from "../collection/payments-dialog";
+import { loadDashboardOrders } from "../dashboard/dashboard-orders";
+import { loadPerformance } from "../performance/performance-data";
 import { importMofs, previewMofImport } from "./import-actions";
 import { parseMofFilters, seesOnlyOwnMofs, visibleMofs } from "./mof-filters";
 import { mofImportFields } from "./mof-import";
+import { RegisterCards } from "./register-cards";
 import { registerColumns } from "./register-columns";
-import { RegisterTotals } from "./register-totals";
+import { SalespersonSalesTable } from "./salesperson-sales";
+import { salespersonSales } from "./salesperson-sales-data";
 import { MofStage, MofStageLabel } from "./schemas";
 import {
   inMonth,
@@ -62,14 +79,31 @@ export default async function MofRegisterPage({
   const year = parseSummaryYear(params.year, years);
   const month = parseSummaryMonth(params.month);
   const rows = visibleMofs(inMonth(inYear(all, year), month), me, filters);
+  const today = todayMyt();
+  // As the database allows: managers, Purchasing, and salespeople for their own orders.
+  const seesPayments =
+    ownOnly || isManager(me.jobRole) || me.jobRole === "support";
   // The boxes are for the people who see cost; everyone else gets the list alone.
-  const summary = seesCost
-    ? {
-        totals: summaryTotals(rows),
-        // A yearly company figure, so the month, stage and person filters leave it alone.
-        unijoy: await loadUnijoyYear(`${year ?? thisYear}-01-01`),
-      }
-    : null;
+  const orders = seesCost ? await loadDashboardOrders() : null;
+  const thisYearSales = summaryTotals(inYear(all, thisYear));
+  // Targets and everyone's sales are for managers only.
+  const bySalesperson =
+    orders && isManager(me.jobRole)
+      ? {
+          rows: salespersonSales(
+            orders,
+            (await loadPerformance(false)).people,
+            today,
+          ),
+          pace: yearPace(today, await loadWorkCalendar("mon-fri")),
+        }
+      : null;
+  const [collection, threshold] = seesPayments
+    ? await Promise.all([loadCollectionOrders(), loadPaymentThreshold()])
+    : [[], 0];
+  const moneyOf = new Map(collection.map((order) => [order.id, order]));
+  // Targets are kept on the People page, which only admins open.
+  const canSetTargets = me.role === "admin";
   const filtered =
     year !== null ||
     month !== null ||
@@ -83,7 +117,7 @@ export default async function MofRegisterPage({
         description={
           ownOnly
             ? "Every MOF registered under your name. This is your sales achievement."
-            : "One line per MOF. Cancelled orders are left out of the totals."
+            : "Register the MOF as soon as the client's PO or LOA comes in. It updates the salesperson's sales, Collection and Site Work straight away."
         }
         actions={
           <>
@@ -100,7 +134,15 @@ export default async function MofRegisterPage({
               <Button asChild variant="outline">
                 <Link href="/mofs/dashboard">
                   <LayoutDashboard data-icon="inline-start" />
-                  Dashboard
+                  MOF summary
+                </Link>
+              </Button>
+            )}
+            {canSetTargets && (
+              <Button asChild variant="outline">
+                <Link href="/people">
+                  <Target data-icon="inline-start" />
+                  Targets
                 </Link>
               </Button>
             )}
@@ -132,6 +174,20 @@ export default async function MofRegisterPage({
           </>
         }
       />
+      {orders && (
+        <RegisterCards
+          {...salesTotals(orders, today)}
+          balance={sumRm(orders.map((order) => order.outstanding))}
+          marginPct={thisYearSales.marginPct}
+        />
+      )}
+      {bySalesperson && (
+        <SalespersonSalesTable
+          {...bySalesperson}
+          year={thisYear}
+          monthName={MONTHS[Number(today.slice(5, 7)) - 1]}
+        />
+      )}
       <form action="/mofs" className="flex flex-wrap items-center gap-2">
         <Select name="year" defaultValue={year === null ? ALL : String(year)}>
           <SelectTrigger aria-label="Year" className="w-32">
@@ -197,7 +253,9 @@ export default async function MofRegisterPage({
           </Button>
         )}
       </form>
-      {summary && <RegisterTotals {...summary} />}
+      <p className="text-sm text-muted-foreground">
+        {rows.length} MOFs · {formatRm(summaryTotals(rows).invoice)}
+      </p>
       <DataTable
         stickyHeader
         rows={rows}
@@ -217,10 +275,30 @@ export default async function MofRegisterPage({
         }
         columns={registerColumns({
           seesCost,
-          // As the database allows: managers, Purchasing, and salespeople for their own orders.
-          seesPayments:
-            ownOnly || isManager(me.jobRole) || me.jobRole === "support",
+          seesPayments,
           canEdit,
+          paymentsButton: (row) => {
+            const order = moneyOf.get(row.id);
+            if (!order) return null;
+            return (
+              <PaymentsDialog
+                mofId={row.id}
+                title={`${row.mofNo} · ${row.projectName}`}
+                outstanding={
+                  summariseCollection(
+                    order.invoice,
+                    order.payments.map((payment) => payment.amount),
+                    threshold,
+                  ).outstanding
+                }
+                payments={order.payments}
+                invoices={order.invoices}
+                canEnter={canEnterPayments(me.jobRole)}
+                today={today}
+                addLabel="+ Invoice / payment"
+              />
+            );
+          },
         })}
       />
     </div>

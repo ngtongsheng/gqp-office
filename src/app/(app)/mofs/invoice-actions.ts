@@ -37,6 +37,7 @@ const invoiceForm = z.object({
 function refresh(mofId: string) {
   revalidatePath(`/mofs/${mofId}`);
   revalidatePath("/collection");
+  revalidatePath("/mofs");
 }
 
 export async function addInvoice(formData: FormData): Promise<InvoiceResult> {
