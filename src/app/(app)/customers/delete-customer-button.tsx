@@ -8,14 +8,19 @@ export function DeleteCustomerButton({
   contactId,
   name,
   goTo,
+  iconOnly,
 }: {
   contactId: string;
   name: string;
   goTo?: string;
+  iconOnly?: boolean;
 }) {
   return (
     <ConfirmDeleteButton
-      confirmLabel="Yes, delete with visits and calls"
+      confirmLabel={
+        iconOnly ? "Yes, delete" : "Yes, delete with visits and calls"
+      }
+      iconOnly={iconOnly}
       confirmAriaLabel={`Yes, delete ${name} with their visits and calls`}
       done="Customer deleted."
       action={() => deleteCustomer(contactId)}
