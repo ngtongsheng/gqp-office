@@ -1,6 +1,6 @@
 import { Building2, Pencil, Search } from "lucide-react";
 import Link from "next/link";
-import { DataTable } from "@/components/app/data-table";
+import { DataTable, type DataTableColumn } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { StatusBadge, type StatusTone } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
@@ -152,84 +152,101 @@ export async function CompaniesTable({
             }
           />
         }
-        columns={[
-          {
-            key: "company",
-            header: "Company",
-            cell: (row) => (
-              <div className="flex flex-col">
-                <Link
-                  href={`/customers?company=${row.id}`}
-                  className="font-medium hover:underline"
-                >
-                  {row.name}
-                </Link>
-                <span className="text-xs text-muted-foreground">
-                  {peopleSummary(row)}
-                </span>
-                <div className="-ml-3 flex flex-wrap items-center gap-1">
+        columns={(
+          [
+            {
+              key: "company",
+              header: "Company",
+              cell: (row) => (
+                <div className="flex flex-col">
+                  <Link
+                    href={`/customers?company=${row.id}`}
+                    className="font-medium hover:underline"
+                  >
+                    {row.name}
+                  </Link>
+                  <span className="text-xs text-muted-foreground">
+                    {peopleSummary(row)}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "type",
+              header: "Type",
+              cell: (row) => (
+                <div className="flex flex-col">
+                  <span>{CompanyTypeLabel[row.companyType]}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {row.rating} · {RatingLabel[row.rating]}
+                    {row.accountType &&
+                      ` · ${AccountTypeLabel[row.accountType]}`}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "salespeople",
+              header: "Salespeople",
+              cell: (row) =>
+                row.salespeople
+                  .slice(0, SHOWN_SALESPEOPLE)
+                  .map((person) => person.name)
+                  .join(" + ") || "–",
+            },
+            {
+              key: "people",
+              header: "People",
+              numeric: true,
+              cell: (row) => row.people.length,
+            },
+            {
+              key: "status",
+              header: "Status",
+              cell: (row) => (
+                <div className="flex flex-col items-start gap-0.5">
+                  <StatusBadge tone={statusTone[row.status.kind]}>
+                    {companyStatusLabel(row.status)}
+                  </StatusBadge>
+                  {row.lastVisit && (
+                    <span className="whitespace-nowrap text-muted-foreground">
+                      Last visit {formatDate(row.lastVisit)}
+                    </span>
+                  )}
+                </div>
+              ),
+            },
+            {
+              key: "actions",
+              header: "",
+              cell: (row) => (
+                <div className="flex items-center justify-end">
                   {canEdit && (
-                    <Button asChild variant="ghost">
+                    <Button asChild size="icon-sm" variant="ghost">
                       <Link
                         href={`/customers?company=${row.id}`}
                         aria-label={`Edit ${row.name}`}
+                        title="Edit"
                       >
-                        <Pencil data-icon="inline-start" />
-                        Edit
+                        <Pencil />
                       </Link>
                     </Button>
                   )}
                   {canDelete && (
-                    <DeleteCompanyButton companyId={row.id} name={row.name} />
+                    <DeleteCompanyButton
+                      companyId={row.id}
+                      name={row.name}
+                      iconOnly
+                    />
                   )}
                 </div>
-              </div>
-            ),
-          },
-          {
-            key: "type",
-            header: "Type",
-            cell: (row) => (
-              <div className="flex flex-col">
-                <span>{CompanyTypeLabel[row.companyType]}</span>
-                <span className="text-xs text-muted-foreground">
-                  {row.rating} · {RatingLabel[row.rating]}
-                  {row.accountType && ` · ${AccountTypeLabel[row.accountType]}`}
-                </span>
-              </div>
-            ),
-          },
-          {
-            key: "salespeople",
-            header: "Salespeople",
-            cell: (row) =>
-              row.salespeople
-                .slice(0, SHOWN_SALESPEOPLE)
-                .map((person) => person.name)
-                .join(" + ") || "–",
-          },
-          {
-            key: "people",
-            header: "People",
-            numeric: true,
-            cell: (row) => row.people.length,
-          },
-          {
-            key: "lastVisit",
-            header: "Last visit",
-            className: "max-sm:hidden",
-            cell: (row) => (row.lastVisit ? formatDate(row.lastVisit) : "–"),
-          },
-          {
-            key: "status",
-            header: "Status",
-            cell: (row) => (
-              <StatusBadge tone={statusTone[row.status.kind]}>
-                {companyStatusLabel(row.status)}
-              </StatusBadge>
-            ),
-          },
-        ]}
+              ),
+            },
+          ] satisfies DataTableColumn<CompanyRow>[]
+        ).map((column) => ({
+          ...column,
+          className: "px-2 py-1 text-xs",
+        }))}
       />
     </>
   );
