@@ -41,11 +41,11 @@ const statusTone: Record<CompanyStatus["kind"], StatusTone> = {
 
 /** Shares of a wide screen, so the spare room is not all left after the company name. */
 const COLUMN_WIDTH: Record<string, string> = {
-  company: "w-[30%]",
-  type: "w-[22%]",
-  salespeople: "w-[18%]",
-  people: "w-[8%] pr-8",
-  status: "w-[14%]",
+  company: "xl:w-[30%]",
+  type: "xl:w-[22%]",
+  salespeople: "xl:w-[18%]",
+  people: "xl:w-[8%] xl:pr-8",
+  status: "xl:w-[14%]",
 };
 
 const SHOWN_PEOPLE = 3;
