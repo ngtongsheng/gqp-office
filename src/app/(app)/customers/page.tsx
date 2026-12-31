@@ -17,6 +17,7 @@ import { parseCompanyFilters } from "./company-rows";
 import { CompanySheet } from "./company-sheet";
 import {
   canAddContact,
+  canEditCompany,
   canImportCustomers,
   canRateCompany,
   canSetAccountType,
@@ -147,6 +148,8 @@ export default async function CustomersPage({
           team={team}
           canFilterByOwner={isManager(me.jobRole)}
           meId={me.id}
+          canEdit={canEditCompany(me.jobRole)}
+          canDelete={me.role === "admin"}
         />
       ) : (
         <PeopleTable

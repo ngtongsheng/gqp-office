@@ -1,4 +1,4 @@
-import { Building2, Search } from "lucide-react";
+import { Building2, Pencil, Search } from "lucide-react";
 import Link from "next/link";
 import { DataTable } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
@@ -21,6 +21,7 @@ import {
   filterCompanies,
 } from "./company-rows";
 import { type CompanyStatus, companyStatusLabel } from "./company-status";
+import { DeleteCompanyButton } from "./delete-company-button";
 import {
   AccountTypeLabel,
   CompanyType,
@@ -52,12 +53,16 @@ export async function CompaniesTable({
   team,
   canFilterByOwner,
   meId,
+  canEdit,
+  canDelete,
 }: {
   filters: CompanyFilters;
   team: TeamMember[];
   /** Managers pick any salesperson; everyone else picks between all and their own. */
   canFilterByOwner: boolean;
   meId: string;
+  canEdit: boolean;
+  canDelete: boolean;
 }) {
   const rows = filterCompanies(await loadCompanies(), filters);
   const peopleCount = rows.reduce((total, row) => total + row.people.length, 0);
@@ -162,6 +167,22 @@ export async function CompaniesTable({
                 <span className="text-xs text-muted-foreground">
                   {peopleSummary(row)}
                 </span>
+                <div className="-ml-3 flex flex-wrap items-center gap-1">
+                  {canEdit && (
+                    <Button asChild variant="ghost">
+                      <Link
+                        href={`/customers?company=${row.id}`}
+                        aria-label={`Edit ${row.name}`}
+                      >
+                        <Pencil data-icon="inline-start" />
+                        Edit
+                      </Link>
+                    </Button>
+                  )}
+                  {canDelete && (
+                    <DeleteCompanyButton companyId={row.id} name={row.name} />
+                  )}
+                </div>
               </div>
             ),
           },
