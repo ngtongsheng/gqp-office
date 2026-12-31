@@ -167,6 +167,22 @@ export async function CompaniesTable({
                 <span className="text-xs text-muted-foreground">
                   {peopleSummary(row)}
                 </span>
+                <div className="-ml-3 flex flex-wrap items-center gap-1">
+                  {canEdit && (
+                    <Button asChild variant="ghost">
+                      <Link
+                        href={`/customers?company=${row.id}`}
+                        aria-label={`Edit ${row.name}`}
+                      >
+                        <Pencil data-icon="inline-start" />
+                        Edit
+                      </Link>
+                    </Button>
+                  )}
+                  {canDelete && (
+                    <DeleteCompanyButton companyId={row.id} name={row.name} />
+                  )}
+                </div>
               </div>
             ),
           },
@@ -211,28 +227,6 @@ export async function CompaniesTable({
               <StatusBadge tone={statusTone[row.status.kind]}>
                 {companyStatusLabel(row.status)}
               </StatusBadge>
-            ),
-          },
-          {
-            key: "actions",
-            header: "",
-            cell: (row) => (
-              <div className="flex flex-wrap items-center justify-end gap-1">
-                {canEdit && (
-                  <Button asChild variant="ghost">
-                    <Link
-                      href={`/customers?company=${row.id}`}
-                      aria-label={`Edit ${row.name}`}
-                    >
-                      <Pencil data-icon="inline-start" />
-                      Edit
-                    </Link>
-                  </Button>
-                )}
-                {canDelete && (
-                  <DeleteCompanyButton companyId={row.id} name={row.name} />
-                )}
-              </div>
             ),
           },
         ]}
