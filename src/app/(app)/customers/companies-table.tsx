@@ -60,14 +60,14 @@ const peopleSummary = (row: CompanyRow) => {
 /** The "Companies" view: one row per company with its type, salespeople and last visit. */
 export async function CompaniesTable({
   filters,
-  team,
+  salesPeople,
   canFilterByOwner,
   meId,
   canEdit,
   canDelete,
 }: {
   filters: CompanyFilters;
-  team: TeamMember[];
+  salesPeople: TeamMember[];
   /** Managers pick any salesperson; everyone else picks between all and their own. */
   canFilterByOwner: boolean;
   meId: string;
@@ -102,7 +102,7 @@ export async function CompaniesTable({
               {canFilterByOwner ? "Everyone" : "All companies"}
             </SelectItem>
             {canFilterByOwner ? (
-              team.map((member) => (
+              salesPeople.map((member) => (
                 <SelectItem key={member.id} value={member.id}>
                   {member.name}
                 </SelectItem>

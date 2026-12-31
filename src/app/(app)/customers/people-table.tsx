@@ -42,11 +42,13 @@ export async function PeopleTable({
   filters,
   companies,
   team,
+  salesPeople,
 }: {
   me: Profile;
   filters: CustomerFilters;
   companies: { id: string; name: string; rating: number }[];
   team: TeamMember[];
+  salesPeople: TeamMember[];
 }) {
   const supabase = await createClient();
   const [allCustomers, pendingResult] = await Promise.all([
@@ -94,7 +96,7 @@ export async function PeopleTable({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>All owners</SelectItem>
-            {team.map((member) => (
+            {salesPeople.map((member) => (
               <SelectItem key={member.id} value={member.id}>
                 {member.name}
               </SelectItem>
