@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/select";
 import type { TeamMember } from "@/lib/auth/team-directory";
 import { formatDate } from "@/lib/format/date";
-import { cn } from "@/lib/utils";
 import { loadCompanies } from "./company-data";
 import {
   type CompanyFilters,
@@ -202,18 +201,19 @@ export async function CompaniesTable({
               cell: (row) => row.people.length,
             },
             {
-              key: "lastVisit",
-              header: "Last visit",
-              className: "max-sm:hidden",
-              cell: (row) => (row.lastVisit ? formatDate(row.lastVisit) : "–"),
-            },
-            {
               key: "status",
               header: "Status",
               cell: (row) => (
-                <StatusBadge tone={statusTone[row.status.kind]}>
-                  {companyStatusLabel(row.status)}
-                </StatusBadge>
+                <div className="flex flex-col items-start gap-0.5">
+                  <StatusBadge tone={statusTone[row.status.kind]}>
+                    {companyStatusLabel(row.status)}
+                  </StatusBadge>
+                  {row.lastVisit && (
+                    <span className="whitespace-nowrap text-muted-foreground">
+                      Last visit {formatDate(row.lastVisit)}
+                    </span>
+                  )}
+                </div>
               ),
             },
             {
@@ -245,7 +245,7 @@ export async function CompaniesTable({
           ] satisfies DataTableColumn<CompanyRow>[]
         ).map((column) => ({
           ...column,
-          className: cn("px-2 py-1 text-xs", column.className),
+          className: "px-2 py-1 text-xs",
         }))}
       />
     </>
