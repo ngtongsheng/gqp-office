@@ -1,7 +1,7 @@
 import { Search, Users } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
-import { DataTable } from "@/components/app/data-table";
+import { DataTable, type DataTableColumn } from "@/components/app/data-table";
 import { EmptyState } from "@/components/app/empty-state";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
@@ -151,105 +151,102 @@ export async function PeopleTable({
             }
           />
         }
-        columns={[
-          {
-            key: "name",
-            header: "Customer",
-            cell: (row) => (
-              <Link
-                href={`/customers/${row.id}`}
-                className="font-medium hover:underline"
-              >
-                {row.name}
-              </Link>
-            ),
-          },
-          {
-            key: "position",
-            header: "Position",
-            cell: (row) => row.title || "–",
-          },
-          {
-            key: "company",
-            header: "Company",
-            cell: (row) => (
-              <div className="flex flex-col">
-                <span>{row.companyName}</span>
-                <span className="text-xs text-muted-foreground">
-                  {CompanyTypeLabel[row.companyType]}
-                </span>
-              </div>
-            ),
-          },
-          {
-            key: "mobile",
-            header: "Mobile",
-            cell: (row) => (
-              <span className="font-mono whitespace-nowrap tabular-nums">
-                {formatMobile(row.mobile)}
-              </span>
-            ),
-          },
-          {
-            key: "owners",
-            header: "Owners",
-            cell: (row) => row.ownerNames.join(" + ") || "–",
-          },
-          {
-            key: "rating",
-            header: "Company rating",
-            cell: (row) => <RatingBadge rating={row.rating} />,
-          },
-          {
-            key: "account",
-            header: "Account type",
-            cell: (row) => AccountTypeLabel[row.accountType],
-          },
-          {
-            key: "health",
-            header: "Activity",
-            cell: (row) => <CustomerHealthBadge health={row.health} />,
-          },
-          {
-            key: "edit",
-            header: "",
-            cell: (row) => {
-              if (row.canEdit) {
-                return (
-                  <ContactDialog
-                    contact={row.editable}
-                    companies={companies}
-                    team={team}
-                    canSetAccountType={canSetAccountType(me.jobRole)}
-                    canRateCompany={canRateCompany(me.jobRole)}
-                    canRequestOwnership={false}
-                  />
-                );
-              }
-              if (!row.canRequest) return null;
-              return row.requested ? (
-                <StatusBadge tone="warn">Requested</StatusBadge>
-              ) : (
-                <RequestOwnershipDialog
-                  contactId={row.id}
-                  customerName={row.name}
-                  ownerNames={row.ownerNames}
-                />
-              );
+        columns={(
+          [
+            {
+              key: "name",
+              header: "Customer",
+              cell: (row) => (
+                <div className="flex flex-col">
+                  <Link
+                    href={`/customers/${row.id}`}
+                    className="font-medium hover:underline"
+                  >
+                    {row.name}
+                  </Link>
+                  <span className="text-muted-foreground">{row.title}</span>
+                </div>
+              ),
             },
-          },
-          ...(me.role === "admin"
-            ? [
-                {
-                  key: "delete",
-                  header: "",
-                  cell: (row: (typeof rows)[number]) => (
-                    <DeleteCustomerButton contactId={row.id} name={row.name} />
-                  ),
-                },
-              ]
-            : []),
-        ]}
+            {
+              key: "company",
+              header: "Company",
+              cell: (row) => (
+                <div className="flex flex-col">
+                  <span>{row.companyName}</span>
+                  <span className="text-muted-foreground">
+                    {CompanyTypeLabel[row.companyType]}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "mobile",
+              header: "Mobile",
+              cell: (row) => (
+                <span className="font-mono whitespace-nowrap tabular-nums">
+                  {formatMobile(row.mobile)}
+                </span>
+              ),
+            },
+            {
+              key: "owners",
+              header: "Owners",
+              cell: (row) => row.ownerNames.join(" + ") || "–",
+            },
+            {
+              key: "rating",
+              header: "Rating · account",
+              cell: (row) => (
+                <div className="flex flex-col items-start gap-0.5">
+                  <RatingBadge rating={row.rating} />
+                  <span className="text-muted-foreground">
+                    {AccountTypeLabel[row.accountType]}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              key: "health",
+              header: "Activity",
+              cell: (row) => <CustomerHealthBadge health={row.health} />,
+            },
+            {
+              key: "actions",
+              header: "",
+              cell: (row) => (
+                <div className="flex items-center justify-end">
+                  {row.canEdit ? (
+                    <ContactDialog
+                      contact={row.editable}
+                      companies={companies}
+                      team={team}
+                      canSetAccountType={canSetAccountType(me.jobRole)}
+                      canRateCompany={canRateCompany(me.jobRole)}
+                      canRequestOwnership={false}
+                      iconOnly
+                    />
+                  ) : row.canRequest && row.requested ? (
+                    <StatusBadge tone="warn">Requested</StatusBadge>
+                  ) : row.canRequest ? (
+                    <RequestOwnershipDialog
+                      contactId={row.id}
+                      customerName={row.name}
+                      ownerNames={row.ownerNames}
+                    />
+                  ) : null}
+                  {me.role === "admin" && (
+                    <DeleteCustomerButton
+                      contactId={row.id}
+                      name={row.name}
+                      iconOnly
+                    />
+                  )}
+                </div>
+              ),
+            },
+          ] satisfies DataTableColumn<(typeof rows)[number]>[]
+        ).map((column) => ({ ...column, className: "px-2 py-1 text-xs" }))}
       />
     </>
   );

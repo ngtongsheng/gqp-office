@@ -66,6 +66,8 @@ type ContactDialogProps = {
   canRequestOwnership: boolean;
   /** Adding from a company's sheet: the company is already chosen. */
   defaultCompanyId?: string;
+  /** A pencil alone, for tight lists. */
+  iconOnly?: boolean;
 };
 
 const NEW_COMPANY = "new";
@@ -78,7 +80,16 @@ export function ContactDialog(props: ContactDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {editing ? (
+        {editing && props.iconOnly ? (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`Edit ${props.contact?.name}`}
+            title="Edit"
+          >
+            <Pencil />
+          </Button>
+        ) : editing ? (
           <Button size="sm" variant="outline">
             <Pencil data-icon="inline-start" />
             Edit

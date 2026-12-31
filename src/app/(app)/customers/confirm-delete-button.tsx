@@ -14,6 +14,7 @@ export function ConfirmDeleteButton({
   done,
   action,
   goTo,
+  iconOnly,
 }: {
   label?: string;
   confirmLabel: string;
@@ -23,6 +24,8 @@ export function ConfirmDeleteButton({
   action: () => Promise<{ error: string | null }>;
   /** Where to go afterwards, when this screen would have nothing left to show. */
   goTo?: string;
+  /** A bin alone, for tight lists; it still asks first. */
+  iconOnly?: boolean;
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -39,6 +42,21 @@ export function ConfirmDeleteButton({
       toast.success(done);
       if (goTo) router.replace(goTo);
     });
+  }
+
+  if (!asking && iconOnly) {
+    return (
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        className="text-bad"
+        aria-label={confirmAriaLabel.replace("Yes, delete", "Delete")}
+        title={label}
+        onClick={() => setAsking(true)}
+      >
+        <Trash2 />
+      </Button>
+    );
   }
 
   if (!asking) {
