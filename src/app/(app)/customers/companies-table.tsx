@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import type { TeamMember } from "@/lib/auth/team-directory";
 import { formatDate } from "@/lib/format/date";
+import { cn } from "@/lib/utils";
 import { loadCompanies } from "./company-data";
 import {
   type CompanyFilters,
@@ -36,6 +37,15 @@ const statusTone: Record<CompanyStatus["kind"], StatusTone> = {
   active: "good",
   quiet: "warn",
   no_visit: "bad",
+};
+
+/** Shares of a wide screen, so the spare room is not all left after the company name. */
+const COLUMN_WIDTH: Record<string, string> = {
+  company: "xl:w-[30%]",
+  type: "xl:w-[22%]",
+  salespeople: "xl:w-[18%]",
+  people: "xl:w-[8%] xl:pr-8",
+  status: "xl:w-[14%]",
 };
 
 const SHOWN_PEOPLE = 3;
@@ -245,7 +255,7 @@ export async function CompaniesTable({
           ] satisfies DataTableColumn<CompanyRow>[]
         ).map((column) => ({
           ...column,
-          className: "px-2 py-1 text-xs",
+          className: cn("px-2 py-1 text-xs", COLUMN_WIDTH[column.key]),
         }))}
       />
     </>
