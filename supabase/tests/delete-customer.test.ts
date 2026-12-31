@@ -82,3 +82,23 @@ describe("deleting a customer", () => {
     await expect(remove("md", id)).rejects.toThrow(/has records/);
   });
 });
+
+describe("delete_company", () => {
+  const removeCompany = async (who: JobRole, contact: string) => {
+    const [row] = await query<{ company_id: string }>(
+      null,
+      "select company_id from public.contacts where id = $1",
+      [contact],
+    );
+    return query(who, "select public.delete_company($1)", [row.company_id]);
+  };
+
+  it("takes the company and its people, for an admin only", async () => {
+    const contact = await addCustomer("Whole", "60120000009");
+
+    await expect(removeCompany("sales", contact)).rejects.toThrow("admin");
+    await removeCompany("md", contact);
+
+    expect(await left()).not.toContain("Whole Sdn Bhd");
+  });
+});

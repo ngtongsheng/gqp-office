@@ -32,6 +32,7 @@ import type { CompanyDetail } from "./company-detail";
 import { CompanyEditDialog } from "./company-edit-dialog";
 import { ContactDialog } from "./contact-form";
 import { CustomerHealthBadge } from "./customer-health-badge";
+import { DeleteCompanyButton } from "./delete-company-button";
 import { DeleteCustomerButton } from "./delete-customer-button";
 import { AccountTypeLabel, CompanyTypeLabel, RatingLabel } from "./schemas";
 
@@ -102,6 +103,14 @@ export function CompanySheet({
             {detail.canAddPerson && <AddPeopleDialog companyId={company.id} />}
             {detail.canEdit && (
               <CompanyEditDialog company={company} team={detail.team} />
+            )}
+            {canDelete && (
+              <DeleteCompanyButton
+                companyId={company.id}
+                name={company.name}
+                label="Delete company"
+                goTo={closeHref}
+              />
             )}
           </div>
           <section className="flex flex-col gap-2">
