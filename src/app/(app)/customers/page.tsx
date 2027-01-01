@@ -7,6 +7,7 @@ import { PasteImportDialog } from "@/components/app/paste-import-dialog";
 import { Button } from "@/components/ui/button";
 import { isManager } from "@/lib/auth/job-role";
 import { requirePage } from "@/lib/auth/require-page";
+import { getSalesPeople } from "@/lib/auth/sales-people";
 import { getTeamDirectory } from "@/lib/auth/team-directory";
 import { createClient } from "@/lib/supabase/server";
 import { loadCommissionSettings } from "../commission/commission-settings-data";
@@ -59,12 +60,14 @@ export default async function CustomersPage({
     : "/customers";
 
   const supabase = await createClient();
-  const [companiesResult, settings, team, openCompany] = await Promise.all([
-    supabase.from("companies").select("id, name, rating").order("name"),
-    loadCommissionSettings(),
-    getTeamDirectory(),
-    openCompanyId ? loadCompanyDetail(me, openCompanyId) : null,
-  ]);
+  const [companiesResult, settings, team, salesPeople, openCompany] =
+    await Promise.all([
+      supabase.from("companies").select("id, name, rating").order("name"),
+      loadCommissionSettings(),
+      getTeamDirectory(),
+      getSalesPeople(),
+      openCompanyId ? loadCompanyDetail(me, openCompanyId) : null,
+    ]);
   if (companiesResult.error) {
     throw new Error(
       `Could not load companies: ${companiesResult.error.message}`,
@@ -145,7 +148,7 @@ export default async function CustomersPage({
       {view === "companies" ? (
         <CompaniesTable
           filters={parseCompanyFilters(params)}
-          team={team}
+          salesPeople={salesPeople}
           canFilterByOwner={isManager(me.jobRole)}
           meId={me.id}
           canEdit={canEditCompany(me.jobRole)}
@@ -157,6 +160,7 @@ export default async function CustomersPage({
           filters={filters}
           companies={companies}
           team={team}
+          salesPeople={salesPeople}
         />
       )}
       {openCompany && (
